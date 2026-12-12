@@ -6,11 +6,17 @@ CivicConnect is a student project for a simulated municipality. No reports go to
 
 ![Design preview of the same streetlight repair in the municipal queue and on a phone](docs/screens.svg)
 
+## Run the backend
+
+Follow the [local setup guide](docs/local-setup.md) for Linux or Windows with WSL. It covers Python 3.12, Django REST Framework, PostgreSQL with PostGIS, and the test suite.
+
+The first endpoint is `GET /api/v1/health/`. It returns 200 when a PostGIS query succeeds and 503 if the database or extension is unavailable. The server creates a request ID for each call.
+
 ## Try the design
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Day 1 of the [15-day roadmap](ROADMAP.md) is complete. The demo keeps its data in the page. Day 2 adds the Django server and database connection.
+**Progress** · Days 1 and 2 of the [roadmap](ROADMAP.md) are complete. The server has a custom user model with email login support. Reports still live only in the demo. Day 3 adds the tables for reports, locations and assignments.
 
 ## Design notes
 

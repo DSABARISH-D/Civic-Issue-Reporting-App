@@ -1,6 +1,20 @@
 # REST API design
 
-The proposed base path is `/api/v1/`. Use JSON unless a request includes photos. The browser and PWA use Django sessions with CSRF protection for writes, including login. A future native client can use separate tokens. For now a public visitor can only check service health, register, sign in, recover an account or read public data.
+The base path is `/api/v1/`. Only the health check is implemented so far. The remaining routes describe the planned API. Use JSON unless a request includes photos. The browser and PWA use Django sessions with CSRF protection for writes, including login. A future native client can use separate tokens. The planned public routes cover service health, registration, sign-in, account recovery and approved public data.
+
+## Check readiness
+
+`GET /api/v1/health/` runs a PostGIS query without a login. A working database returns HTTP 200 and `{"status":"ok"}`. An unavailable database or missing extension returns HTTP 503 with this body.
+
+```json
+{
+  "code": "not_ready",
+  "message": "Service temporarily unavailable.",
+  "fields": {}
+}
+```
+
+Both responses disable caching and include an `X-Request-ID` header. The server keeps database credentials, version strings and exception details out of the response.
 
 ## Submit a report
 
@@ -40,7 +54,7 @@ All routes below are relative to the base path. Require a signed-in user unless 
 
 | Method | Path | Use |
 | --- | --- | --- |
-| GET | `health/` | Public readiness, 200 when the database responds and 503 otherwise. Omit configuration and exception details. |
+| GET | `health/` | Public readiness, 200 when the PostGIS query succeeds and 503 otherwise. Omit configuration and exception details. |
 | POST | `auth/register/` | Public citizen registration |
 | POST | `auth/verify-email/` | Confirm a one-time email token |
 | POST | `auth/login/` | Start a browser session |

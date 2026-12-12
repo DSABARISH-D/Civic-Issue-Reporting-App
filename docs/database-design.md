@@ -1,6 +1,6 @@
 # Database design
 
-PostgreSQL stores the ticket and its history. PostGIS stores the original point and ward boundaries. Private object storage holds image bytes. These are proposed models, ahead of Django migrations.
+PostgreSQL stores the ticket and its history. PostGIS stores the original point and ward boundaries. Private object storage holds image bytes. The [first migration](../accounts/migrations/0001_initial.py) creates the custom user with a UUID, unique lower-case email, role and language. The department link and the other models are planned for Day 3.
 
 ## Routing and repair
 
