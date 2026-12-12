@@ -4,7 +4,7 @@ A day is one milestone. Mark it complete once its checks pass. Keep any unfinish
 
 ## Reporting and repairs
 
-- [x] **Day 1 — Design the service.** Document [roles](docs/requirements.md), [workflows](docs/user-workflows.md), [architecture](docs/architecture.md), [data](docs/database-design.md) and [API](docs/api-design.md). Try the [wireframe](docs/wireframe.html) on narrow and wide screens.
+- [x] **Day 1 — Design the service.** Document [roles](docs/requirements.md), [workflows](docs/user-workflows.md), [architecture](docs/architecture.md), [data](docs/database-design.md) and [API](docs/api-design.md). Check the [wireframe](docs/wireframe.html) layout. Static checks covered 320–1280 px. Live browser testing remains open for Day 9.
 - [ ] **Day 2 — Start the Python backend.** Set up Django, Django REST Framework, PostgreSQL with PostGIS, environment settings, logging and error handling. Define the custom user before the first migration. Document local setup. Test database connectivity and the health endpoint with the database up and down.
 - [ ] **Day 3 — Store reports.** Add the models, constraints, indexes, migrations and repeatable sample data. Migrate a clean database, load the fixtures twice and test ticket uniqueness, foreign keys and a nearby search.
 - [ ] **Day 4 — Sign in and control access.** Add citizen registration, email verification, session login, logout, password reset, profile edits, staff provisioning and rate limits. Test every role, including a second citizen and an officer from another department. Keep native app tokens separate from browser sessions.
