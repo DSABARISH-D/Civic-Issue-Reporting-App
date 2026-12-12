@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>Report an issue · CivicConnect</title>
+  <style>
+    :root {
+      --ink: #162d33;
+      --muted: #52676c;
+      --green: #006956;
+      --line: #d9e2e0;
+      --mint: #ddf4eb;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #f5f8f7;
+      font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+      overflow-wrap: anywhere;
+    }
+    [hidden] { display: none !important }
+    button, input, select, textarea { font: inherit; color: inherit }
+    button, select, input[type=file] { cursor: pointer }
+    button { border: 0; background: none; padding: 0; font-weight: 600 }
+    :focus-visible { outline: 3px solid #1983bc; outline-offset: 3px }
+    header { background: white; border-bottom: 1px solid var(--line) }
+    .wrap { width: min(1040px, 92%); margin: auto }
+    header .wrap, nav, .brand, .actions, .row, .split, .primary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { font-size: 21px; letter-spacing: -.8px; font-weight: 750; gap: 9px }
+    nav { gap: 26px; margin: 0 auto 0 38px }
+    nav button {
+      color: var(--muted);
+      min-height: 70px;
+      border-bottom: 3px solid transparent;
+      padding-top: 3px;
+    }
+    nav [aria-current], nav button:hover { color: var(--green); border-color: var(--green) }
+    .tag {
+      background: var(--mint);
+      color: #075f4d;
+      font-size: 13px;
+      font-weight: 650;
+      border-radius: 20px;
+      padding: 5px 12px;
+      white-space: nowrap;
+    }
+    .demo { background: #fff2d7; color: #78500c }
+    main.wrap { padding: 36px 0 50px }
+    h1, h2, h3, p, dl, dd { margin: 0 }
+    h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -1.3px; line-height: 1.2 }
+    h1:focus { outline: none }
+    h2 { font-size: 20px; letter-spacing: -.45px }
+    p { color: var(--muted) }
+    .lead { margin: 8px 0 26px; font-size: 16px }
+    .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px }
+    .panel {
+      min-width: 0;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 2px 3px #082a2510;
+    }
+    .split, .actions, .row { justify-content: space-between }
+    .number {
+      font-size: 14px;
+      background: var(--mint);
+      color: var(--green);
+      display: inline-grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      margin-right: 9px;
+      border-radius: 50%;
+      vertical-align: 2px;
+    }
+    label, dt { display: block; margin: 17px 0 6px; font-size: 14px; font-weight: 650 }
+    .hint, small { font-size: 13px; font-weight: 400; color: var(--muted) }
+    select, input, textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      background: white;
+      border: 1px solid #bbc9c7;
+      border-radius: 8px;
+    }
+    textarea { display: block; resize: vertical; min-height: 86px }
+    input[type=file] { padding: 5px; font-size: 13px; border-style: dashed }
+    input::file-selector-button {
+      margin-right: 10px;
+      background: #edf5f3;
+      color: var(--green);
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .map { display: block; width: 100%; margin: 20px 0 0; border-radius: 10px }
+    #place + p { margin-top: 10px }
+    .actions { margin-top: 24px }
+    .actions p { max-width: 60ch; font-size: 14px }
+    .primary, .secondary {
+      min-height: 46px;
+      padding: 12px 20px;
+      border-radius: 9px;
+      justify-content: center;
+    }
+    .primary { background: var(--green); color: white }
+    .primary:hover { background: #005443 }
+    .secondary { color: var(--green); background: white; border: 1px solid #acbfbb }
+    .secondary:hover, .row:hover { background: #edf8f4 }
+    .row { width: 100%; text-align: left; margin-bottom: 14px }
+    .row strong, .row small { display: block }
+    .row strong { font-size: 18px; margin: 4px 0 }
+    dd { white-space: pre-wrap }
+    ol { list-style: none; padding: 0; margin: 22px 0 0 }
+    li { position: relative; border-left: 2px solid #b2dbce; padding: 0 0 22px 22px; margin-left: 8px }
+    li:last-child { border-color: transparent; padding-bottom: 0 }
+    li::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 5px;
+      width: 12px;
+      height: 12px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px var(--mint);
+    }
+    li small { display: block }
+    @media (max-width: 760px) {
+      header .wrap { flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-top: 14px }
+      nav { order: 3; width: 100%; margin: 0; justify-content: center }
+      nav button { min-height: 48px }
+      main.wrap { padding-top: 24px }
+      .grid { grid-template-columns: minmax(0, 1fr); gap: 16px }
+      .panel { padding: 18px }
+      .lead { font-size: 15px; margin-bottom: 18px }
+      .actions, .row { flex-direction: column; align-items: stretch }
+      .row .tag { align-self: flex-start }
+      input, textarea, select { font-size: 16px }
+      .brand { font-size: 19px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true">
+          <path fill="#006956" d="M17 1A16 16 0 0 0 1 17q0 9 16 20 16-11 16-20A16 16 0 0 0 17 1"/>
+          <path fill="none" stroke="#bff5d9" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="m10 17 5 5 9-11"/>
+        </svg>
+        CivicConnect
+      </div>
+      <nav aria-label="Citizen portal">
+        <button id="new" aria-current="page">Report an issue</button>
+        <button id="mine">My reports</button>
+      </nav>
+      <span class="tag demo">Local demo</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1 tabindex="-1">Report an issue</h1>
+    <p class="lead">Tell us what needs attention. This demo keeps everything on this page.</p>
+    <noscript>Enable JavaScript to try the form and tracking screens.</noscript>
+
+    <form id="report">
+      <div class="grid">
+        <section class="panel">
+          <h2><span class="number">1</span>Issue details</h2>
+          <label for="category">Category</label>
+          <select id="category">
+            <option>Road damage</option>
+            <option>Garbage collection</option>
+            <option>Water leakage</option>
+            <option>Streetlight failure</option>
+            <option>Drainage problems</option>
+            <option>Traffic issues</option>
+            <option>Fallen trees</option>
+            <option>Electrical hazards</option>
+            <option>Public property damage</option>
+            <option>Pollution</option>
+            <option>Sewage problems</option>
+            <option>Other civic issues</option>
+          </select>
+          <label for="title">Issue title</label>
+          <input id="title" required maxlength="120" value="Pothole near the bus stand">
+          <label for="description">Description</label>
+          <textarea id="description" rows="3" required maxlength="2000">The left lane has a deep pothole beside the entrance.</textarea>
+          <label for="photos">Photos <span class="hint">(optional, up to 3)</span></label>
+          <input id="photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="limits">
+          <small id="limits">JPG, PNG or WebP · 5 MiB each. Files stay on your device.</small>
+        </section>
+
+        <section class="panel">
+          <div class="split">
+            <h2><span class="number">2</span>Location</h2>
+            <small>Sample map</small>
+          </div>
+          <svg class="map" viewBox="0 0 440 248" role="img" aria-label="Illustrative map of three sample locations">
+            <defs>
+              <pattern id="blocks" patternUnits="userSpaceOnUse" width="92" height="72" patternTransform="rotate(-21)">
+                <rect width="92" height="72" fill="#e9eae3"/>
+                <path d="M0 0H92M0 0V72M45 0V72" stroke="white" stroke-width="6"/>
+                <path fill="#dfe1d9" d="M6 9h33v25H6zM6 41h30v24H6zM54 7h31v57H54z"/>
+              </pattern>
+            </defs>
+            <rect width="440" height="248" fill="url(#blocks)"/>
+            <path fill="#bedfbb" d="M244 0h165l-52 87-72 15zM0 175l55-20 28 93H0z"/>
+            <path d="M400-6c-3 72-52 61-37 132s52 76 22 141" stroke="#b2d9ee" stroke-width="26" fill="none"/>
+            <path d="M-10 214 451 28M59-10l106 270m35-270 104 280" stroke="white" stroke-width="16" fill="none"/>
+            <path d="M-10 214 451 28" stroke="#f2ce86" stroke-width="8"/>
+            <path d="M0 36q105 0 223 113t232 30" stroke="white" stroke-width="11" fill="none"/>
+            <g font-family="system-ui,sans-serif" font-size="13" font-weight="600" fill="#46605b">
+              <text x="32" y="84">Market</text>
+              <text x="304" y="68" fill="#346445">Town park</text>
+              <text x="160" y="169">Bus stand</text>
+              <text transform="translate(65 187) rotate(-22)" font-size="11">Main Road</text>
+            </g>
+            <g id="pin" transform="translate(203 129)">
+              <ellipse rx="12" ry="4" fill="#13332a" opacity=".25"/>
+              <path d="M0 0Q-17-16-17-27a17 17 0 1 1 34 0Q17-16 0 0Z" fill="#006956" stroke="white" stroke-width="3"/>
+              <circle cy="-27" r="6" fill="white"/>
+            </g>
+          </svg>
+          <label for="place">Choose a sample location</label>
+          <select id="place">
+            <option data-point="203 129">Bus stand entrance</option>
+            <option data-point="101 65">Market Road junction</option>
+            <option data-point="289 73">Town park gate</option>
+          </select>
+          <p class="hint">Sathyamangalam, Tamil Nadu · No GPS needed</p>
+        </section>
+      </div>
+      <div class="actions">
+        <p>For emergencies, contact local emergency services directly.</p>
+        <button class="primary" type="submit">Review report <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+
+    <section id="summary" hidden>
+      <div class="grid">
+        <div class="panel">
+          <h2 id="issue-title"></h2>
+          <dl>
+            <dt>Category</dt><dd id="issue-category"></dd>
+            <dt>Description</dt><dd id="issue-description"></dd>
+            <dt>Location</dt><dd id="issue-place"></dd>
+            <dt>Photos</dt><dd id="issue-photos"></dd>
+          </dl>
+        </div>
+        <div class="panel" id="review">
+          <h2>Ready to submit?</h2>
+          <p class="lead">Check the landmark and description so the repair team can find the right spot.</p>
+          <p>This creates a sample ticket on this device. No report will reach a real department.</p>
+        </div>
+        <div class="panel" id="tracking">
+          <h2>Progress</h2>
+          <ol id="events"></ol>
+          <p id="next-step" class="lead"></p>
+        </div>
+      </div>
+      <div class="actions" id="confirm">
+        <button class="secondary" id="edit">Edit report</button>
+        <button class="primary" id="send">Submit demo report</button>
+      </div>
+      <div class="actions" id="back">
+        <button class="secondary" id="all">View my reports</button>
+      </div>
+    </section>
+    <section id="reports" aria-label="Tickets" hidden></section>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const form = byId("report");
+    const place = byId("place");
+    const photos = byId("photos");
+    const reports = [{
+      ticket: "CIV-2026-000001",
+      title: "Streetlight out on Market Road",
+      category: "Streetlight failure",
+      description: "The lamp at the crossing has been out for two nights.",
+      place: "Market Road junction",
+      photos: "None",
+      events: [
+        ["Submitted", "8 Dec · 6:45 pm"],
+        ["Under review", "9 Dec · 9:10 am"],
+        ["Verified", "9 Dec · 11:30 am"],
+        ["Assigned", "10 Dec · 8:40 am · Electrical"],
+        ["In progress", "10 Dec · 10:15 am"]
+      ]
+    }];
+
+    function show(screen, title, lead, tab) {
+      for (const id of ["report", "summary", "reports"]) {
+        byId(id).hidden = id !== screen;
+      }
+      document.querySelector("nav [aria-current]").removeAttribute("aria-current");
+      byId(tab).setAttribute("aria-current", "page");
+      const heading = document.querySelector("h1");
+      document.title = title + " · CivicConnect";
+      heading.textContent = title;
+      document.querySelector(".lead").textContent = lead;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+
+    function showForm() {
+      show("report", "Report an issue", "Tell us what needs attention. This demo keeps everything on this page.", "new");
+    }
+
+    function movePin() {
+      const point = place.selectedOptions[0].dataset.point;
+      byId("pin").setAttribute("transform", "translate(" + point + ")");
+    }
+
+    function readDraft() {
+      return {
+        title: byId("title").value.trim(),
+        category: byId("category").value,
+        description: byId("description").value.trim(),
+        place: place.value,
+        photos: Array.from(photos.files, file => file.name).join(", ") || "None"
+      };
+    }
+
+    function renderSummary(issue) {
+      for (const field of ["title", "category", "description", "place", "photos"]) {
+        byId("issue-" + field).textContent = issue[field];
+      }
+      byId("review").hidden = byId("confirm").hidden = Boolean(issue.ticket);
+      byId("tracking").hidden = byId("back").hidden = !issue.ticket;
+    }
+
+    function addText(parent, tag, text) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      parent.append(element);
+      return element;
+    }
+
+    function track(issue) {
+      renderSummary(issue);
+      const timeline = byId("events");
+      timeline.replaceChildren();
+      for (const [status, time] of issue.events) {
+        const event = document.createElement("li");
+        addText(event, "strong", status);
+        addText(event, "small", time);
+        timeline.append(event);
+      }
+      byId("next-step").textContent = issue.events.length === 1
+        ? "The next step would be municipal review."
+        : "The next step would be a repair note and photo.";
+      show("summary", issue.ticket, "Sample ticket · Progress is simulated.", "mine");
+    }
+
+    function showReports() {
+      const list = byId("reports");
+      list.replaceChildren();
+      for (const issue of reports) {
+        const row = document.createElement("button");
+        row.className = "panel row";
+        const details = document.createElement("span");
+        addText(details, "small", issue.ticket);
+        addText(details, "strong", issue.title);
+        addText(details, "small", issue.place);
+        row.append(details);
+        addText(row, "span", issue.events.at(-1)[0]).className = "tag";
+        row.onclick = () => track(issue);
+        list.append(row);
+      }
+      show("reports", "My reports", "Select a ticket for its progress. Reloading resets the demo.", "mine");
+    }
+
+    place.onchange = movePin;
+    byId("edit").onclick = byId("new").onclick = showForm;
+    byId("mine").onclick = byId("all").onclick = showReports;
+
+    for (const field of [byId("title"), byId("description")]) {
+      field.oninput = () => field.setCustomValidity(field.value.trim() ? "" : "Add some text.");
+    }
+
+    photos.onchange = () => {
+      const files = Array.from(photos.files);
+      const invalid = files.some(file =>
+        file.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+      );
+      photos.setCustomValidity(files.length > 3 || invalid ? "Choose up to 3 JPG, PNG or WebP photos, each at most 5 MiB." : "");
+    };
+
+    let draft;
+    form.onsubmit = event => {
+      event.preventDefault();
+      draft = readDraft();
+      renderSummary(draft);
+      show("summary", "Review report", "You can still edit the details before creating a demo ticket.", "new");
+    };
+
+    byId("send").onclick = () => {
+      if (!draft) return;
+      const number = String(reports.length + 1).padStart(6, "0");
+      const issue = {
+        ...draft,
+        ticket: "CIV-2026-" + number,
+        events: [["Submitted", new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })]]
+      };
+      draft = null;
+      reports.unshift(issue);
+      form.reset();
+      movePin();
+      track(issue);
+    };
+  </script>
+</body>
+</html>

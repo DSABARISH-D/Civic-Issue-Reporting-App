@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="536" viewBox="0 0 1120 536" role="img" aria-labelledby="title desc">
+  <title id="title">CivicConnect staff queue and resident tracking screen</title>
+  <desc id="desc">The highlighted streetlight report in the municipal queue is the same ticket a resident follows on a phone. Both show the repair in progress.</desc>
+  <defs>
+    <g id="logo">
+      <path fill="#006956" d="M17 1A16 16 0 0 0 1 17q0 9 16 20 16-11 16-20A16 16 0 0 0 17 1"/>
+      <path fill="none" stroke="#bff5d9" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="m10 17 5 5 9-11"/>
+    </g>
+    <g id="done">
+      <circle r="9" fill="#006956"/>
+      <path d="m-4 0 3 3 5-6" stroke="white" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="1120" height="536" rx="22" fill="#e6f1ed"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#162d33">
+    <g transform="translate(28 58)">
+      <rect width="750" height="420" rx="15" fill="white" stroke="#cdded8"/>
+      <use xlink:href="#logo" x="22" y="13"/>
+      <g font-weight="bold">
+        <text x="64" y="39" font-size="21">CivicConnect</text>
+        <text x="300" y="38" fill="#006956">Queue</text>
+        <text x="385" y="38" fill="#52676c">Departments</text>
+        <text x="520" y="38" fill="#52676c">Reports</text>
+        <text x="626" y="38" fill="#52676c">Admin view</text>
+        <path d="M0 62h750" stroke="#d9e2e0"/>
+        <path d="M290 61h68" stroke="#006956" stroke-width="3"/>
+        <text x="24" y="111" font-size="26">Repair queue</text>
+      </g>
+      <rect x="550" y="84" width="176" height="36" rx="7" fill="white" stroke="#bbc9c7"/>
+      <text x="566" y="107">All departments</text>
+      <path d="m699 99 5 5 5-5" fill="none" stroke="#52676c" stroke-width="2"/>
+      <rect x="20" y="141" width="710" height="38" rx="6" fill="#f3f6f6"/>
+      <g font-size="14" font-weight="bold" fill="#52676c">
+        <text x="32" y="165">Ticket</text>
+        <text x="192" y="165">Issue</text>
+        <text x="448" y="165">Department</text>
+        <text x="601" y="165">Status</text>
+      </g>
+      <path d="M20 233h710M20 287h710" stroke="#dce6e3"/>
+      <rect x="20" y="341" width="710" height="55" rx="5" fill="#e4f6ee"/>
+      <rect x="20" y="341" width="4" height="55" rx="2" fill="#007960"/>
+      <g fill="#52676c" font-size="14">
+        <text x="32" y="212">CIV-2026-000004</text>
+        <text x="32" y="266">CIV-2026-000003</text>
+        <text x="32" y="320">CIV-2026-000002</text>
+        <text x="32" y="374" fill="#006956" font-weight="bold">CIV-2026-000001</text>
+      </g>
+      <text x="192" y="212">Water leak near the library</text>
+      <text x="192" y="266">Missed bin collection</text>
+      <text x="192" y="320">Pothole near the bus stand</text>
+      <text x="192" y="374" font-weight="bold">Streetlight out on Market Road</text>
+      <text x="448" y="212">Water supply</text>
+      <text x="448" y="266">Sanitation</text>
+      <text x="448" y="320" fill="#52676c">Unassigned</text>
+      <text x="448" y="374">Electrical</text>
+      <g font-weight="bold" font-size="14">
+        <text x="601" y="212" fill="#92600c">Under review</text>
+        <text x="601" y="266" fill="#3e5998">Assigned</text>
+        <text x="601" y="320" fill="#52676c">Submitted</text>
+        <text x="601" y="374" fill="#006956">In progress</text>
+      </g>
+    </g>
+    <g transform="translate(816 24)">
+      <rect width="274" height="488" rx="32" fill="#162d33"/>
+      <rect x="7" y="7" width="260" height="474" rx="26" fill="white"/>
+      <path d="M39 34H24m6-6-6 6 6 6" stroke="#006956" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <text x="49" y="39" fill="#006956" font-weight="bold">My reports</text>
+      <path d="M8 57h258" stroke="#d9e2e0"/>
+      <text x="24" y="85" font-size="14" fill="#006956" font-weight="bold">CIV-2026-000001</text>
+      <g font-size="21" font-weight="bold">
+        <text x="24" y="116">Streetlight out on</text>
+        <text x="24" y="141">Market Road</text>
+      </g>
+      <text x="24" y="167" fill="#52676c">Market Road junction</text>
+      <path d="M34 203V419" stroke="#a6d0c5" stroke-width="2.5"/>
+      <use xlink:href="#done" x="34" y="203"/>
+      <use xlink:href="#done" x="34" y="257"/>
+      <use xlink:href="#done" x="34" y="311"/>
+      <use xlink:href="#done" x="34" y="365"/>
+      <circle cx="34" cy="419" r="10" fill="#006956" stroke="#cef0df" stroke-width="5"/>
+      <g font-weight="bold">
+        <text x="56" y="208">Submitted</text>
+        <text x="56" y="262">Under review</text>
+        <text x="56" y="316">Verified</text>
+        <text x="56" y="370">Assigned</text>
+        <text x="56" y="424" fill="#006956">In progress</text>
+      </g>
+      <g fill="#52676c" font-size="13.5">
+        <text x="56" y="228">8 Dec · 6:45 pm</text>
+        <text x="56" y="282">9 Dec · 9:10 am</text>
+        <text x="56" y="336">9 Dec · 11:30 am</text>
+        <text x="56" y="390">10 Dec · 8:40 am · Electrical</text>
+        <text x="56" y="444">10 Dec · 10:15 am</text>
+      </g>
+    </g>
+  </g>
+</svg>
