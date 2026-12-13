@@ -12,11 +12,13 @@ Follow the [local setup guide](docs/local-setup.md) for Linux or Windows with WS
 
 The first endpoint is `GET /api/v1/health/`. It returns 200 when a PostGIS query succeeds and 503 if the database or extension is unavailable. The server creates a request ID for each call.
 
+After migrating a local development database, run `python manage.py seed_demo` to add three private sample reports. Try the [50-metre search](docs/local-setup.md#4-load-demo-data-optional) to find the pothole and the nearby streetlight. You can repeat the command without duplicating tickets or resetting edits.
+
 ## Try the design
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1 and 2 of the [roadmap](ROADMAP.md) are complete. The server has a custom user model with email login support. Reports still live only in the demo. Day 3 adds the tables for reports, locations and assignments.
+**Progress** · Days 1–3 of the [roadmap](ROADMAP.md) are complete. Django now stores reports, locations, assignments and repair history. The screen demo runs separately. Day 4 adds sign-in and role checks. The report submission API follows on Day 5.
 
 ## Design notes
 
@@ -28,4 +30,4 @@ Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern 
 | What do we store and how do the records connect? | [Database design](docs/database-design.md) |
 | How will the website and mobile app talk to the server? | [REST API](docs/api-design.md) |
 
-The responsive website and installable web app will share one Django backend. PostgreSQL with PostGIS will handle location queries. Category suggestions and duplicate detection come later. A resident must always be able to submit a report without a model, a camera or GPS permission.
+The responsive website and installable web app will share one Django backend. PostgreSQL with PostGIS handles location queries. Category suggestions and duplicate detection come later. A resident must always be able to submit a report without a model, a camera or GPS permission.

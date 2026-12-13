@@ -53,6 +53,9 @@ class User(AbstractUser):
     username = None
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=20, choices=Role, default=Role.CITIZEN)
+    department = models.ForeignKey(
+        "departments.Department", on_delete=models.PROTECT, null=True, blank=True
+    )
     language = models.CharField(max_length=2, choices=settings.LANGUAGES, default="en")
 
     USERNAME_FIELD = "email"
@@ -61,6 +64,13 @@ class User(AbstractUser):
 
     class Meta:
         constraints = (
+            models.CheckConstraint(
+                condition=models.Q(
+                    role__in=["citizen", "municipal_admin", "super_admin"]
+                )
+                | models.Q(role__in=["officer", "worker"], department__isnull=False),
+                name="user_role_and_department",
+            ),
             models.CheckConstraint(
                 condition=models.Q(email=Lower(Trim("email"))) & ~models.Q(email=""),
                 name="user_email_is_normalized",

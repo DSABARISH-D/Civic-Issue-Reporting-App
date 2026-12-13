@@ -58,7 +58,35 @@ Expect HTTP 200 and `{"status":"ok"}`. The root URL has no page yet. Django crea
 
 **Existing local PostgreSQL** · You can skip Compose if you have a dedicated development database with the PostGIS extension installed. Match the five `POSTGRES_*` settings to that database. Django's test runner creates a separate database and enables PostGIS there. Use a disposable local instance with permission to do both. Never grant these test privileges to a deployed app.
 
-## 4. Run the checks
+**Upgrading from Day 2** · Run `python manage.py migrate` as usual. Existing officers and workers had no department field, so the migration places them in an inactive team called “Awaiting department”. Their IDs and roles stay the same. Before assigning work, set each account's `department` to its intended active team in the Django shell and save the account. Keep the holding team inactive.
+
+## 4. Load demo data (optional)
+
+In a second terminal, activate the virtual environment and use your local development database. The production settings disable this command.
+
+```bash
+python manage.py seed_demo
+python manage.py seed_demo
+```
+
+On a fresh database either run leaves six departments, twelve categories with English and Tamil labels, one example ward, four accounts and three private tickets. All sample accounts have unusable passwords. The second run keeps edits and existing ticket numbers. The streetlight repair has one assignment and five timeline entries. The pothole and water leak each have one entry. No messages are sent.
+
+Try a search from the pothole. The point takes longitude first, then latitude. The distance is in metres.
+
+```bash
+python manage.py shell <<'PY'
+from django.contrib.gis.geos import Point
+from issues.models import Issue
+
+centre = Point(77.2383, 11.5052, srid=4326)
+matches = Issue.objects.nearby(centre, 50).order_by("category__slug")
+print(list(matches.values_list("category__slug", flat=True)))
+PY
+```
+
+Expect `['road_damage', 'streetlight']` on the sample database. The water leak is farther away. This shell example queries all reports. For a public search, filter for approved records first and return only redacted fields.
+
+## 5. Run the checks
 
 Run these with the database up and the virtual environment active.
 

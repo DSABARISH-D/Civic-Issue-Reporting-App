@@ -1,6 +1,6 @@
 # Database design
 
-PostgreSQL stores the ticket and its history. PostGIS stores the original point and ward boundaries. Private object storage holds image bytes. The [first migration](../accounts/migrations/0001_initial.py) creates the custom user with a UUID, unique lower-case email, role and language. The department link and the other models are planned for Day 3.
+PostgreSQL stores each ticket and its history. PostGIS stores the original point and ward boundaries. The database keeps private object keys for images. The upload service comes later. The [first migration](../accounts/migrations/0001_initial.py) creates the custom user with a UUID, unique lower-case email, role and language. The [next migration](../accounts/migrations/0002_user_department.py) links staff to departments.
 
 ## Routing and repair
 
@@ -50,7 +50,7 @@ A department can receive a report before a worker has been chosen. The current d
 | `version` | Positive integer starting at 1. Increment on every change to the ticket. |
 | `created_at`, `updated_at`, `due_at`, `resolved_at` | Timezone-aware timestamps stored in UTC. Deadline and resolution can be empty. Display local times in Asia/Kolkata. |
 
-Use a sequence for the numeric part of the ticket and the local creation year for its prefix. Allow gaps. A reopened issue clears its current resolution time and closes its open assignment. Earlier resolutions remain in history.
+PostgreSQL generates the ticket number using the year in Asia/Kolkata and [one sequence](../issues/migrations/0001_ticket_numbers.py). The sequence continues across years, permits gaps and expands beyond six digits. A ticket number grants no access. When a repair reopens, the workflow must clear its current resolution time and end its open assignment. Earlier resolutions stay in history.
 
 ## Conversation and follow-up
 
@@ -78,10 +78,12 @@ erDiagram
 | Notification | Event, recipient, channel, delivery state, read time and attempts. Unique per event, recipient and channel. |
 | AuditLog | Optional actor and issue, action, target ID, reason, request ID and time. Append only. Use a system actor for scheduled actions. |
 
-## Constraints worth testing
+## Database rules and application checks
 
-- Enforce uniqueness on `(reported_by, submission_key)` and `(issue, version)` for history. Concurrent submissions with the same key must return a single receipt.
-- Use a partial unique constraint on assignment issue ID where the end time is null. End the previous assignment and create its replacement in one transaction.
-- Index reporter and creation time for the citizen list, department and status for the work queue, and due time for open work. Use GiST indexes on issue points and ward boundaries.
-- Lock the source and target in a stable order before marking a duplicate. Link only to a non-duplicate open report. Never expose the other reporter's private record.
-- Preserve actor references when disabling a user. Use synthetic records until retention and deletion policies are agreed.
+- Each reporter can use a submission key once. The submission API must compare the saved request hash before returning a receipt on retry. The history table allows one row per issue and version.
+- Only one assignment per issue can have an empty end time. At assignment time a trigger checks that the worker is active and belongs to the active department handling the issue. End the previous assignment and create its replacement in one transaction.
+- A duplicate can link only to an open original. A trigger rejects chains and cycles. Existing links survive closure of the original. The workflow should lock both tickets in a consistent order and keep the other reporter's details private.
+- [Database triggers](../issues/migrations/0004_check_issue_records.py) check that a vote comes from an active citizen on a public issue, feedback comes from the reporter after closure, and evidence belongs to a resolution event. The API must still check who is making each request.
+- GiST indexes cover issue points and ward boundaries. [The nearby query](../issues/models.py) uses PostGIS geography distances in metres and keeps any existing filters. Separate indexes support the reporter list, department queue and open deadlines.
+- PostgreSQL rejects updates and deletes on audit entries. Foreign keys protect past actors and assignments. Disable retired accounts to retain that history.
+- The models store image metadata, suggested labels and notification records. File checks, prediction and delivery belong to later milestones. See the [local data example](local-setup.md#4-load-demo-data-optional) for a repeatable test.

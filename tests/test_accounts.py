@@ -3,6 +3,7 @@ from uuid import UUID
 import pytest
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 
 from accounts.models import User
 
@@ -14,6 +15,31 @@ def test_first_migration_uses_custom_user():
     tables = connection.introspection.table_names()
     assert "accounts_user" in tables
     assert "auth_user" not in tables
+
+
+@pytest.mark.django_db(transaction=True)
+def test_department_upgrade_preserves_existing_accounts():
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    try:
+        state = executor.migrate([("accounts", "0001_initial")])
+        OldUser = state.apps.get_model("accounts", "User")
+        users = [
+            OldUser.objects.create(
+                email=f"{role}@example.test", role=role, password="!"
+            )
+            for role in ("citizen", "officer", "worker")
+        ]
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+
+    for old in users:
+        user = User.objects.get(pk=old.pk)
+        assert (user.email, user.role) == (old.email, old.role)
+        if user.role == User.Role.CITIZEN:
+            assert user.department_id is None
+        else:
+            assert not user.department.is_active
 
 
 def test_email_login_and_citizen_defaults():

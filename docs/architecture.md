@@ -25,6 +25,7 @@ flowchart TD
 | `accounts` | Custom user, staff roles, registration, login, profile and access checks |
 | `departments` | Departments, ward boundaries and category routing rules |
 | `issues` | Reports, photos, assignments, state changes, evidence, feedback and history |
+| `audit` | Append-only records of sensitive changes |
 | `notifications` | In-app delivery records, email retries and reminders |
 | `analytics` | Read-only summaries scoped to the staff member's department or municipality |
 | `ai_engine` | Optional category, similarity and priority suggestions with model versions |
