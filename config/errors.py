@@ -40,3 +40,14 @@ def server_error(request):
         {"code": "server_error", "message": "Something went wrong.", "fields": {}},
         status=500,
     )
+
+
+def csrf_failure(request, reason=""):
+    return JsonResponse(
+        {
+            "code": "csrf_failed",
+            "message": "Refresh the CSRF token and retry.",
+            "fields": {},
+        },
+        status=403,
+    )

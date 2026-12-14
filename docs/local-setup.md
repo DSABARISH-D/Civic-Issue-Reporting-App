@@ -86,7 +86,43 @@ PY
 
 Expect `['road_damage', 'streetlight']` on the sample database. The water leak is farther away. This shell example queries all reports. For a public search, filter for approved records first and return only redacted fields.
 
-## 5. Run the checks
+## 5. Try an account
+
+Run `python manage.py migrate` after updating an existing checkout. Leave mail in memory for this example. The script uses a synthetic address and an in-process Django client with CSRF checks enabled. It reads the code from the local outbox and rolls back the sample account at the end.
+
+```bash
+python manage.py shell <<'PY'
+from secrets import token_urlsafe
+
+from django.core import mail
+from django.db import transaction
+from django.test import Client
+
+client = Client(enforce_csrf_checks=True, HTTP_HOST="localhost")
+base = "/api/v1/"
+
+def post(path, data):
+    csrf = client.get(base + "auth/csrf/").json()["csrfToken"]
+    return client.post(base + path, data, content_type="application/json", HTTP_X_CSRFTOKEN=csrf)
+
+with transaction.atomic():
+    email = "signup-demo@example.test"
+    password = token_urlsafe(24)
+    assert post("auth/register/", {"email": email}).status_code == 202
+    code = mail.outbox[-1].body.splitlines()[-1]
+    assert post("auth/verify-email/", {"token": code, "password": password}).status_code == 201
+    assert post("auth/login/", {"email": email, "password": password}).status_code == 200
+    print(client.get(base + "profile/").json()["role"])
+    assert post("auth/logout/", {}).status_code == 204
+    transaction.set_rollback(True)
+PY
+```
+
+Expect `citizen`. To test with an API client instead, stop the development server and run `CIVIC_LOCAL_MAIL=1 python manage.py runserver 127.0.0.1:8000`. This development option saves messages under `.local-mail/`, which Git ignores. Keep the files private and remove them after testing. Use synthetic addresses only. Restart without the flag to return to in-memory mail.
+
+To try staff invitations, run `python manage.py createsuperuser` with a new test address and enter a local password at the prompt. Sign in, load `GET /api/v1/departments/` and use the selected ID in `POST /api/v1/staff/`. Follow the [account API](api-design.md#accounts-and-reference-data) for CSRF headers, required fields and request limits.
+
+## 6. Run the checks
 
 Run these with the database up and the virtual environment active.
 
@@ -116,4 +152,6 @@ Press Ctrl+C to stop Django. `docker compose down` stops the local database and 
 
 The WSGI entry point defaults to `config.settings.production`. Management commands default to `config.settings.development`. Production reads environment variables directly. Supply a fresh random `DJANGO_SECRET_KEY` of at least 50 characters, explicit comma-separated `DJANGO_ALLOWED_HOSTS`, and independent database credentials. Use the database hostname on its TLS certificate and configure a trusted CA through `PGSSLROOTCERT` if needed.
 
-Run `python manage.py check --deploy --settings=config.settings.production` with those values before deployment. HTTPS redirects and secure cookies are enabled. The HSTS policy covers the current host only, so Django reports W005 and W021. Review subdomain coverage and preload with the domain owner before release. Email stays in memory until a delivery service is configured.
+Run `python manage.py check --deploy --settings=config.settings.production` with those values before deployment. HTTPS redirects and secure cookies are enabled. The HSTS policy covers the current host only, so Django reports W005 and W021. Review subdomain coverage and preload with the domain owner before release.
+
+Rate limits use the server's `REMOTE_ADDR`. Configure the trusted HTTP server to supply the correct client address behind a proxy. The app ignores forwarded IP headers. Production mail stays in memory. External delivery needs approval and configuration before real users can receive codes.

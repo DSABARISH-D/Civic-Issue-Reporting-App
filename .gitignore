@@ -14,6 +14,7 @@ dist/
 
 # Local settings and Django output
 .env
+/.local-mail/
 .env.*
 !.env.example
 *.log

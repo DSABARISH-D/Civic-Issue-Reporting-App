@@ -1,10 +1,11 @@
-from django.urls import path
+from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
 from .health import health
 
 urlpatterns = [
     path("api/v1/health/", never_cache(health), name="health"),
+    path("api/v1/", include("accounts.urls")),
 ]
 
 handler404 = "config.errors.not_found"

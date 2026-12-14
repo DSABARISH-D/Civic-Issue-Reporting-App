@@ -80,3 +80,9 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         self.email = User.objects.normalize_email(self.email)
         super().save(*args, **kwargs)
+
+
+class RequestLimit(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)

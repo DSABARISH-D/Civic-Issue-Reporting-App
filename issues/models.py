@@ -6,6 +6,7 @@ from django.contrib.gis.measure import D
 from django.db.models import F, Q
 from django.utils import timezone
 
+from accounts.models import User
 from departments.models import Category, Department, Ward
 
 
@@ -38,6 +39,27 @@ class Priority(models.TextChoices):
 
 
 class IssueQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Limit private records. Public summaries use a separate, redacted view."""
+        if not user.is_authenticated or not user.is_active:
+            return self.none()
+        if user.role == User.Role.CITIZEN:
+            return self.filter(reported_by=user)
+        if user.role == User.Role.ADMIN:
+            return self
+        if user.role not in (User.Role.OFFICER, User.Role.WORKER):
+            return self.none()
+
+        team = self.filter(department_id=user.department_id, department__is_active=True)
+        if user.role == User.Role.OFFICER:
+            return team
+        return team.filter(
+            assignments__worker=user,
+            assignments__department_id=user.department_id,
+            assignments__started_at__lte=timezone.now(),
+            assignments__ended_at__isnull=True,
+        )
+
     def nearby(self, point, radius_m):
         """Filter the current queryset by distance. Callers control visibility."""
         return self.filter(location__dwithin=(point, D(m=radius_m)))

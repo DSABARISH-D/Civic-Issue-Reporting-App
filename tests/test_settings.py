@@ -24,6 +24,13 @@ def test_production_requires_secure_connections(production):
     assert "sslmode" not in base.DATABASES["default"]["OPTIONS"]
 
 
+def test_production_keeps_mail_in_memory(production, monkeypatch):
+    monkeypatch.setenv("CIVIC_LOCAL_MAIL", "1")
+    config = run_module(production)
+    assert config["EMAIL_BACKEND"] == "django.core.mail.backends.locmem.EmailBackend"
+    assert "EMAIL_FILE_PATH" not in config
+
+
 @pytest.mark.parametrize("hosts", ["", " , ", "localhost,*"])
 def test_production_needs_explicit_hosts(production, monkeypatch, hosts):
     monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", hosts)

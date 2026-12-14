@@ -52,6 +52,9 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+PASSWORD_RESET_TIMEOUT = 30 * 60
+SIGNUP_TIMEOUT = 60 * 60
+CSRF_FAILURE_VIEW = "config.errors.csrf_failure"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{validator}"}
     for validator in (
@@ -77,6 +80,7 @@ TIME_ZONE = "Asia/Kolkata"
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+DEFAULT_FROM_EMAIL = "accounts@example.test"
 
 # The request middleware logs route names instead of raw URLs and query strings.
 LOGGING = {

@@ -1,6 +1,6 @@
 # REST API design
 
-The base path is `/api/v1/`. Only the health check is implemented so far. The remaining routes describe the planned API. Use JSON unless a request includes photos. The browser and PWA use Django sessions with CSRF protection for writes, including login. A future native client can use separate tokens. The planned public routes cover service health, registration, sign-in, account recovery and approved public data.
+The base path is `/api/v1/`. The health check, account routes and department list work now. Report submission, tracking, categories and optional services are planned. Use JSON unless a request includes photos.
 
 ## Check readiness
 
@@ -16,7 +16,7 @@ The base path is `/api/v1/`. Only the health check is implemented so far. The re
 
 Both responses disable caching and include an `X-Request-ID` header. The server keeps database credentials, version strings and exception details out of the response.
 
-## Submit a report
+## Submit a report (planned)
 
 Send `POST /api/v1/issues/` with an `Idempotency-Key` header containing a new UUID for this draft. The same resident reuses the key on retries. A second request with the same key and content returns the original receipt. Changing the content under an existing key returns 409.
 
@@ -50,22 +50,45 @@ The server sets the reporter, status, priority and assignment. Reject attempts t
 
 ## Accounts and reference data
 
-All routes below are relative to the base path. Require a signed-in user unless the route is public.
+The browser and PWA use a Django session cookie. Start with `GET auth/csrf/`, keep the cookie and send the returned `csrfToken` in the `X-CSRFToken` header on every write, including registration and login. Fetch another token after login because Django rotates it. A future native client will use separate credentials. These routes neither issue nor accept bearer tokens.
+
+Send the following paths relative to `/api/v1/`. All writes use JSON. Unknown fields are rejected on account forms. Verification and reset codes belong only in the request body. Keep them out of URLs.
 
 | Method | Path | Use |
 | --- | --- | --- |
-| GET | `health/` | Public readiness, 200 when the PostGIS query succeeds and 503 otherwise. Omit configuration and exception details. |
-| POST | `auth/register/` | Public citizen registration |
-| POST | `auth/verify-email/` | Confirm a one-time email token |
-| POST | `auth/login/` | Start a browser session |
-| POST | `auth/logout/` | End the current session |
-| POST | `auth/password-reset/` | Request a reset with the same response for unknown addresses |
-| POST | `auth/password-reset/confirm/` | Consume the reset token and set a new password |
-| GET, PATCH | `profile/` | Read or update own name and language |
-| GET | `categories/` | Public list of active codes and translated labels |
-| GET | `departments/` | List departments available to the staff member |
+| GET | `auth/csrf/` | Public. Returns a CSRF token and sets a cookie. |
+| POST | `auth/register/` | Public. Send `email`. Returns 202 for new and existing addresses. Only a new address receives a citizen signup code. |
+| POST | `auth/verify-email/` | Public. Send `token` and a new `password`. Optional fields are `first_name`, `last_name` and `language` (`en` or `ta`). Returns 201. Sign in separately. |
+| POST | `auth/login/` | Public. Send `email` and `password`. Returns 200 with the profile and a session cookie. Invalid credentials return 403. |
+| POST | `auth/logout/` | End the current session. Returns 204. |
+| POST | `auth/password-reset/` | Public. Send `email`. Returns 202 even for unknown, disabled or demo accounts. Only active accounts with a password receive a code. |
+| POST | `auth/password-reset/confirm/` | Public. Send `token` and the new `password`. Returns 204 and invalidates existing sessions. |
+| GET, PATCH | `profile/` | Read your profile or edit your own `first_name`, `last_name` and `language`. Returns 200. |
+| POST | `staff/` | Super admin only. Send `email`, `role` and, for an officer or worker, `department_id`. Returns 202. |
+| GET | `departments/` | Municipal and super admins see active departments. Officers and workers see only their own active department. Citizens cannot use this route. |
 
-## Reports and tracking
+Signup and invitation codes expire after one hour. The server signs the address, role and department. The account is created only when the recipient verifies the code and sets a password. One email can create one account. Password reset codes expire after 30 minutes and stop working after a password change or login. Invalid, expired and reused codes return 400.
+
+Staff invitations require both the super admin role and Django superuser access. Allowed roles are `municipal_admin`, `officer` and `worker`. Municipal administrators have no department. The server checks the sender's authority and the department's active state again at verification. Both steps leave an audit entry.
+
+### Request limits
+
+Each route counts requests in its own ten-minute window. PostgreSQL shares the counters across processes. HTTP 429 includes a `Retry-After` header in seconds.
+
+| Operation | Per IP | Per normalised email |
+| --- | ---: | ---: |
+| Registration, password reset request or staff invitation | 10 | 3 |
+| Sign-in | 20 | 5 |
+| Email verification or reset confirmation | 10 | — |
+| Profile update | 30 | — |
+
+### Report access
+
+Use `Issue.objects.visible_to(request.user)` before looking up private reports. A citizen gets their own reports. A municipal administrator gets the whole queue. An officer gets reports routed to their active department. A worker gets current assignments in that department. A super admin has no automatic access to reports. Public summaries will need a separate redacted response, even for a report marked public.
+
+The planned `GET categories/` route will return public category codes and translated labels.
+
+## Reports and tracking (planned)
 
 `{id}` is an issue UUID. Apply the [role and ownership checks](requirements.md) before exposing an object. Return 404 for tickets outside the caller's scope. Use 403 for a forbidden action on a visible ticket.
 
