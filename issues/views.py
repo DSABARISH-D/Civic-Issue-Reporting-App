@@ -61,7 +61,9 @@ class PrivateView(APIView):
     permission_classes = (IsCitizen,)
 
     def reports(self):
-        return Issue.objects.visible_to(self.request.user).select_related("category")
+        return Issue.objects.visible_to(self.request.user).select_related(
+            "category", "ward"
+        )
 
     def get_report(self, pk):
         return get_object_or_404(self.reports(), pk=pk)

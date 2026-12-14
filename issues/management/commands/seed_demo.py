@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
-from departments.models import Category, Department, Ward
+from departments.models import Category, Department, Landmark, Ward
 from issues.models import Assignment, Issue, Status, StatusHistory
 
 DEPARTMENTS = {
@@ -37,6 +37,26 @@ CATEGORIES = (
     ("other", "Other civic issues", "பிற பிரச்சினைகள்", None),
 )
 
+LANDMARKS = (
+    ("Bus stand entrance", "1 Station Road", 77.2383, 11.5052),
+    ("Market Road junction", "Market Road and Lake Street", 77.2358, 11.514),
+    ("Town park gate", "12 Garden Street", 77.255, 11.52),
+    ("Town hall", "4 Central Avenue", 77.245, 11.51),
+    ("Library", "8 College Road", 77.2504, 11.5143),
+    ("Sports ground", "6 River Road", 77.2541, 11.5066),
+)
+
+MAP_REPORTS = (
+    ("road_damage", "Cracked paving", 77.2382, 11.5061),
+    ("road_damage", "Damaged kerb", 77.2383, 11.5056),
+    ("traffic", "Faded crossing", 77.2387, 11.5059),
+    ("garbage", "Full bins", 77.2504, 11.5143),
+    ("drainage", "Blocked drain", 77.2507, 11.5141),
+    ("streetlight", "Broken lamp", 77.2358, 11.5138),
+    ("fallen_tree", "Branch across path", 77.2541, 11.5066),
+    ("water_leakage", "Leaking standpipe", 77.2463, 11.5025),
+)
+
 
 def demo_user(role, department=None):
     user, _ = User.objects.get_or_create(
@@ -51,15 +71,17 @@ def demo_user(role, department=None):
     return user
 
 
-def add_report(*, category, title, description, location, ward, steps, worker=None):
+def add_report(
+    *, category, title, description, location, ward, steps, worker=None, public=False
+):
     reporter = steps[0][1]
     started = timezone.now() - timedelta(hours=len(steps))
+    key = f"map/{title}" if public else category.slug
     issue, created = Issue.objects.get_or_create(
         reported_by=reporter,
-        submission_key=uuid5(
-            NAMESPACE_URL, f"https://example.test/demo/{category.slug}"
-        ),
+        submission_key=uuid5(NAMESPACE_URL, f"https://example.test/demo/{key}"),
         defaults={
+            "is_public": public,
             "title": title,
             "description": description,
             "location": Point(*location, srid=4326),
@@ -100,7 +122,12 @@ def add_report(*, category, title, description, location, ward, steps, worker=No
 
 
 class Command(BaseCommand):
-    help = "Add synthetic departments, accounts and three reports to a local database."
+    help = "Add synthetic reference data, accounts and reports to a local database."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--map", action="store_true", help="Add public map samples."
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -131,6 +158,11 @@ class Command(BaseCommand):
                 "boundary": MultiPolygon(square, srid=4326),
             },
         )
+        for name, address, lon, lat in LANDMARKS:
+            Landmark.objects.get_or_create(
+                name=name,
+                defaults={"address": address, "location": Point(lon, lat, srid=4326)},
+            )
         resident = demo_user(User.Role.CITIZEN)
         admin = demo_user(User.Role.ADMIN)
         officer = demo_user(User.Role.OFFICER, teams["electrical"])
@@ -167,4 +199,20 @@ class Command(BaseCommand):
             description="A steady leak has formed a puddle at the north gate.",
             steps=submitted,
         )
+        if options["map"]:
+            for slug, title, lon, lat in MAP_REPORTS:
+                steps = (
+                    submitted
+                    if slug == "road_damage"
+                    else [*submitted, (Status.UNDER_REVIEW, admin)]
+                )
+                add_report(
+                    category=categories[slug],
+                    ward=ward,
+                    location=(lon, lat),
+                    title=title,
+                    description="Synthetic example for the nearby map.",
+                    steps=steps,
+                    public=True,
+                )
         self.stdout.write("Demo data is ready.")

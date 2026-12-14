@@ -18,11 +18,13 @@ A signed-in citizen can [file a report](docs/api-design.md#submit-a-report) with
 
 After migrating a local development database, run `python manage.py seed_demo` to add three private sample reports. Try the [50-metre search](docs/local-setup.md#4-load-demo-data-optional) to find the pothole and the nearby streetlight. You can repeat the command without duplicating tickets or resetting edits.
 
+To [try the map](docs/local-setup.md#7-try-the-map), run `python manage.py seed_demo --map` and open [the local map](http://127.0.0.1:8000/map/). Search a fictional street, drag the pin or type coordinates. GPS is optional. The map groups approved reports at approximate locations. New reports stay private and the server checks which ward covers the pin.
+
 ## Try the design
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1–5 of the [roadmap](ROADMAP.md) are complete. The reporting API works locally. The screen demo still runs separately. Day 6 adds location entry, ward matching and the nearby map.
+**Progress** · Days 1–6 of the [roadmap](ROADMAP.md) are complete. The reporting API and map run locally. The screen demo still runs separately. Day 7 adds the municipal queue and staff assignments.
 
 ## Design notes
 

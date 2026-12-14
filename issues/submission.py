@@ -8,6 +8,7 @@ from rest_framework.exceptions import APIException
 
 from notifications.models import Channel, Notification
 
+from .locations import ward_for_point
 from .models import Issue, StatusHistory
 from .photos import save_photo
 
@@ -48,6 +49,7 @@ def submit_report(
         json.dumps(content, sort_keys=True, allow_nan=False).encode()
     ).hexdigest()
 
+    point = Point(longitude, latitude, srid=4326)
     # Keep the files only if the outermost database transaction commits.
     with ExitStack() as cleanup:
         with transaction.atomic(durable=True):
@@ -57,7 +59,8 @@ def submit_report(
                 defaults={
                     **fields,
                     "category": category,
-                    "location": Point(longitude, latitude, srid=4326),
+                    "location": point,
+                    "ward": lambda: ward_for_point(point),
                     "request_hash": digest,
                 },
             )

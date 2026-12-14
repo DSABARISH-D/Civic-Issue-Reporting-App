@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980">
+  <title>Fictional street plan of Demo Central</title>
+  <defs>
+    <pattern id="streets" width="156" height="132" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
+      <rect width="156" height="132" fill="#fbfbf7"/>
+      <g fill="#e7e6dc">
+        <rect x="4" y="4" width="65" height="58" rx="5"/>
+        <rect x="76" y="4" width="76" height="58" rx="5"/>
+        <rect x="4" y="71" width="94" height="57" rx="5"/>
+        <rect x="105" y="71" width="47" height="57" rx="5"/>
+      </g>
+      <path fill="none" stroke="#dbdcd3" stroke-width="11" d="M17 49V17h36m5 19v15H39m50-3V17h15m14 26V17h21M17 114V85h32m14 0h22v27H57m60-28h22v28"/>
+    </pattern>
+    <pattern id="trees" width="48" height="40" patternUnits="userSpaceOnUse">
+      <rect width="48" height="40" fill="#c4e4bb"/>
+      <g fill="#a8d2a2"><circle cx="10" cy="9" r="5"/><circle cx="34" cy="26" r="6"/></g>
+    </pattern>
+    <path id="roads" d="M-20 500L475 360Q510 350 525 380L642 616Q656 646 695 645L1220 657
+        M244 0L402 541Q416 583 436 610L728 1010M650 -40L626 250L600 490L580 725L548 1010
+        M1010 -20L850 227L717 356L600 490L460 591L-10 726M790 340L895 705L980 1000M-5 197L332 170L690 159L1210 52
+        M256 1000L346 746L431 632M999 685L1057 340L1211 276"/>
+    <path id="main" d="M-20 587Q302 586 530 505Q592 483 718 392Q802 326 1210 262"/>
+    <path id="river" d="M1250 -70C1180 76 942 74 971 222S1070 444 949 529S629 482 574 679S264 917 -50 869"/>
+  </defs>
+  <rect width="1200" height="980" fill="url(#streets)"/>
+  <path fill="url(#trees)" d="M0 0H283L102 305L0 352ZM733 83L906 74L964 198L800 332L698 231ZM1180 448L1023 611L935 608L860 517L995 454ZM27 516L282 446L323 537L16 573ZM438 238L596 191L593 304L471 326ZM718 691L837 741L769 869L653 805Z"/>
+  <path d="M730 163L847 185L915 149M790 113L847 185L797 278M716 773L834 748" fill="none" stroke="#fffde9" stroke-width="6"/>
+  <g fill="none">
+    <use href="#river" stroke="#b7dabb" stroke-width="86"/>
+    <use href="#river" stroke="#98cede" stroke-width="58"/>
+    <use href="#river" stroke="#b3e1ef" stroke-width="50"/>
+    <use href="#roads" stroke="#d1d1c7" stroke-width="18"/>
+    <use href="#roads" stroke="white" stroke-width="14"/>
+    <use href="#main" stroke="#e5be78" stroke-width="24"/>
+    <use href="#main" stroke="#fff0bc" stroke-width="19"/>
+    <use href="#main" stroke="white" stroke-width="2"/>
+  </g>
+  <g fill="#d6d3c9" stroke="#faf9f5" stroke-width="4">
+    <path d="M526 443h35v-18h20v48h-55z"/>
+    <path d="M696 273h68v22h-12v28h-39v-28h-17z" transform="rotate(-15 730 300)"/>
+    <rect x="334" y="596" width="69" height="36" rx="4" transform="rotate(-20 370 615)"/>
+  </g>
+  <g transform="translate(778 604) rotate(-9)">
+    <rect x="-71" y="-32" width="142" height="69" rx="25" stroke="#fbfcf3" stroke-width="5" fill="#9bcd9c"/>
+    <rect x="-45" y="-21" width="90" height="44" fill="none" stroke="white" stroke-width="2"/>
+    <circle r="12" stroke="white" stroke-width="2" fill="none"/>
+    <path d="M0-20V21" stroke="white" stroke-width="2"/>
+  </g>
+  <g font-family="sans-serif" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round" fill="#54685f" font-size="15" font-weight="bold">
+    <text x="805" y="211" fill="#40714b">Town park</text>
+    <text x="420" y="333">Market</text>
+    <text x="734" y="328">Library</text>
+    <text x="526" y="462">Town hall</text>
+    <text x="370" y="652">Bus stand</text>
+    <text x="761" y="680">Sports ground</text>
+    <g fill="#647376" font-size="13" font-weight="normal" letter-spacing="1">
+      <text transform="translate(275 422) rotate(-16)">Market Road</text>
+      <text transform="translate(620 310) rotate(-84)">Central Avenue</text>
+      <text transform="translate(868 339) rotate(-14)">College Road</text>
+      <text transform="translate(456 705) rotate(53)">Station Road</text>
+      <text transform="translate(823 520) rotate(-4)" fill="#356380" stroke="#c6e9f3">Demo River</text>
+      <text transform="translate(485 530) rotate(-17)" stroke="#fff0bc">High Street</text>
+    </g>
+  </g>
+</svg>

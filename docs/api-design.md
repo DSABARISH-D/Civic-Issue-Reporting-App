@@ -1,6 +1,6 @@
 # REST API design
 
-The base path is `/api/v1/`. The health check, account routes, departments, categories, report submission and personal tracking work now. Use JSON unless a request includes photos.
+The base path is `/api/v1/`. The health check, account routes, departments, categories, report submission, personal tracking and map queries work now. Use JSON unless a request includes photos.
 
 ## Check readiness
 
@@ -48,7 +48,7 @@ A new receipt returns 201 and a `Location` header pointing to the detail URL. Re
 }
 ```
 
-The server takes the reporter from the session and rejects client-supplied status, priority, assignment and visibility fields. Display the text as plain text. A failed photo upload leaves no ticket. Retry the whole draft after storage recovers.
+The server takes the reporter from the session and rejects client-supplied ward, status, priority, assignment and visibility fields. The first submission matches the point to a ward. The owner's detail response includes the ward name in `ward` or `null` if there is no single match. A retry keeps the original match. Display the text as plain text. A failed photo upload leaves no ticket. Retry the whole draft after storage recovers.
 
 ## Accounts and reference data
 
@@ -86,9 +86,27 @@ Each route counts requests in its own ten-minute window. PostgreSQL shares the c
 
 ### Report access
 
-Use `Issue.objects.visible_to(request.user)` before looking up private reports. A citizen gets their own reports. A municipal administrator gets the whole queue. An officer gets reports routed to their active department. A worker gets current assignments in that department. A super admin has no automatic access to reports. Public summaries will need a separate redacted response, even for a report marked public.
+Use `Issue.objects.visible_to(request.user)` before looking up private reports. A citizen gets their own reports. A municipal administrator gets the whole queue. An officer gets reports routed to their active department. A worker gets current assignments in that department. A super admin has no automatic access to reports. The public map uses a separate grouped response.
 
 `GET categories/` is public. Each entry has a `slug`, `name_en` and `name_ta`. Send the slug as the report's `category`.
+
+## Locations and nearby reports
+
+These routes work without a login. Both POSTs require the CSRF cookie and header. Send addresses and precise coordinates in the JSON body. Queries use the local landmark directory and ward boundaries. They never search descriptions or addresses from reports.
+
+| Request | Result |
+| --- | --- |
+| `POST locations/search/` with `{"address":"Station Road"}` | Up to six matches by landmark name or address, ignoring case. Send 2–120 characters. Each result has `name`, `address`, `latitude` and `longitude`. No match returns an empty list. |
+| `POST locations/lookup/` with `{"latitude":11.5052,"longitude":77.2383}` | Returns `ward` and the nearest `landmark` and `address` within 200 m. Missing values are `null`. A shared boundary needs municipal review. |
+| `GET issues/nearby/?latitude=11.506&longitude=77.238&radius_m=500` | Groups of approved public reports. Filter by `category` slug and `status` code. Radius is 1–5000 metres and defaults to 2000. |
+
+Round the search centre to the nearest 0.002 degrees before putting it in a URL. The server uses the same grid for published positions and measures the radius to those positions. A smaller radius cannot reveal a more precise report location. Pagination uses `page` and `page_size` (default 20, maximum 100). The top-level `count` counts groups. Each group counts reports at one approximate point with the same category and status.
+
+```json
+{"latitude":11.506,"longitude":77.238,"category":"road_damage","status":"submitted","count":2}
+```
+
+Public results omit ticket numbers, identifiers, free text, contacts, photos and precise pins. Invalid input returns 400. If lookup returns 503, allow manual coordinates and submit without a suggested address.
 
 ## Reports and tracking
 
@@ -109,7 +127,6 @@ Category, report and history lists use `count`, `next`, `previous` and `results`
 | Method | Path | Use |
 | --- | --- | --- |
 | GET | `issues/` | Staff queue filtered by department, ward, category, status, priority or overdue flag |
-| GET | `issues/nearby/` | Public summaries by latitude, longitude and radius in metres. Return approximate locations only. |
 | PATCH | `issues/{id}/` | Reporter corrects a submitted title, description, category or location |
 | POST | `issues/{id}/vote/` | Register one vote per citizen on an approved public issue |
 | POST | `issues/{id}/feedback/` | Owner rates a closed repair from 1 to 5 and may include a comment |

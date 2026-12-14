@@ -18,7 +18,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 ```
 
-If you already have a checkout, start in its root and skip the clone. In a new terminal, activate the environment again with `source .venv/bin/activate`. After updating from Day 4, rerun `python -m pip install -r requirements-dev.txt` to install Pillow for photo uploads.
+If you already have a checkout, start in its root and skip the clone. In a new terminal, activate the environment again with `source .venv/bin/activate`. After pulling changes, rerun `python -m pip install -r requirements-dev.txt` and `python manage.py migrate` with the database running. Day 6 adds locally served Leaflet files and a landmark table.
 
 ## 2. Create local settings
 
@@ -69,7 +69,7 @@ python manage.py seed_demo
 python manage.py seed_demo
 ```
 
-On a fresh database either run leaves six departments, twelve categories with English and Tamil labels, one example ward, four accounts and three private tickets. All sample accounts have unusable passwords. The second run keeps edits and existing ticket numbers. The streetlight repair has one assignment and five timeline entries. The pothole and water leak each have one entry. No messages are sent.
+On a fresh database either run leaves six departments, twelve categories with English and Tamil labels, one example ward, six landmarks, four accounts and three private tickets. All sample accounts have unusable passwords. The second run keeps edits and existing ticket numbers. The streetlight repair has one assignment and five timeline entries. The pothole and water leak each have one entry. No messages are sent.
 
 Try a search from the pothole. The point takes longitude first, then latitude. The distance is in metres.
 
@@ -79,12 +79,12 @@ from django.contrib.gis.geos import Point
 from issues.models import Issue
 
 centre = Point(77.2383, 11.5052, srid=4326)
-matches = Issue.objects.nearby(centre, 50).order_by("category__slug")
+matches = Issue.objects.filter(is_public=False).nearby(centre, 50).order_by("category__slug")
 print(list(matches.values_list("category__slug", flat=True)))
 PY
 ```
 
-Expect `['road_damage', 'streetlight']` on the sample database. The water leak is farther away. This shell example queries all reports. For a public search, filter for approved records first and return only redacted fields.
+Expect `['road_damage', 'streetlight']` on the sample database. The water leak is farther away. This local shell example searches the private samples. Use the [nearby API](api-design.md#locations-and-nearby-reports) for public searches.
 
 ## 5. Try an account
 
@@ -134,7 +134,25 @@ To try the full flow without keeping any new records or uploads, run the focused
 python -m pytest -q tests/test_reports.py tests/test_photos.py
 ```
 
-## 7. Run the checks
+## 7. Try the map
+
+With the local server running, add the optional map examples from a second terminal.
+
+```bash
+python manage.py seed_demo --map
+curl 'http://127.0.0.1:8000/api/v1/issues/nearby/?latitude=11.506&longitude=77.238&radius_m=500'
+```
+
+This adds eight synthetic public reports. It keeps the three original tickets private. Repeating the command preserves edits. On a fresh demo the query finds two road reports and one traffic report in two groups.
+
+1. Open [the map](http://127.0.0.1:8000/map/). The fictional street plan and address directory work locally without a provider key. The map works without signing in.
+2. Search for `Station Road` and select the bus stand. Choose a radius of 500 m and select **Road damage**. The marker should show two reports. Open the list below the map for a text view.
+3. Drag the pin or type `11.5052` and `77.2383` and choose **Move pin**. Check for **Demo Central**. Use **Copy coordinates** for the latitude and longitude in the [report example](api-design.md#submit-a-report). Moving the pin alone creates no ticket.
+4. Try `0` for both values. The point is outside the demo ward and can still be submitted for municipal review.
+
+Keep GPS off for manual testing or use a simulated location in browser developer tools. **Use my location** requests one reading and requires localhost or HTTPS. The browser checks the precise pin with CivicConnect and rounds the centre for nearby searches. The automated checks below simulate GPS and denied permission.
+
+## 8. Run the checks
 
 Run these with the database up and the virtual environment active.
 
@@ -146,6 +164,16 @@ python -m pytest -q
 ruff check .
 ruff format --check .
 ```
+
+The optional browser tests start a local server with a separate test database. They cover pin movement, search, filters, the narrow layout and failures of GPS, Leaflet and the lookup service.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium --only-shell
+python -m pytest -q tests/browser_map.py
+```
+
+If you already have Chromium, skip the browser download and set `CHROMIUM_PATH` to its executable path.
 
 To check recovery, leave the web server running. Only stop the local demo database.
 
@@ -165,6 +193,8 @@ Press Ctrl+C to stop Django. `docker compose down` stops the local database and 
 The WSGI entry point defaults to `config.settings.production`. Management commands default to `config.settings.development`. Production reads environment variables directly. Supply a fresh random `DJANGO_SECRET_KEY` of at least 50 characters, explicit comma-separated `DJANGO_ALLOWED_HOSTS`, and independent database credentials. Use the database hostname on its TLS certificate and configure a trusted CA through `PGSSLROOTCERT` if needed.
 
 Run `python manage.py check --deploy --settings=config.settings.production` with those values before deployment. HTTPS redirects and secure cookies are enabled. The HSTS policy covers the current host only, so Django reports W005 and W021. Review subdomain coverage and preload with the domain owner before release.
+
+Run `python manage.py collectstatic --noinput --settings=config.settings.production` to prepare the map assets. Serve only the collected `staticfiles/` directory at `/static/` on the same origin. Grant the static server read access to those assets. Keep private media separate. Exclude request bodies and query strings from proxy logs. The bundled map and directory are for the fictional town only.
 
 Rate limits use the server's `REMOTE_ADDR`. Configure the trusted HTTP server to supply the correct client address behind a proxy. The app ignores forwarded IP headers. Production mail stays in memory. External delivery needs approval and configuration before real users can receive codes.
 

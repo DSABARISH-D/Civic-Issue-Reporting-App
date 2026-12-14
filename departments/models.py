@@ -32,3 +32,12 @@ class Ward(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Landmark(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    address = models.CharField(max_length=200)
+    location = models.PointField(srid=4326, geography=True)
+
+    def __str__(self):
+        return self.name

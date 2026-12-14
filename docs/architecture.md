@@ -23,7 +23,7 @@ flowchart TD
 | Django app | Responsibility |
 | --- | --- |
 | `accounts` | Custom user, staff roles, registration, login, profile and access checks |
-| `departments` | Departments, ward boundaries and category routing rules |
+| `departments` | Departments, ward boundaries, public landmarks and category routing rules |
 | `issues` | Reports, photos, assignments, state changes, evidence, feedback and history |
 | `audit` | Append-only records of sensitive changes |
 | `notifications` | In-app delivery records, email retries and reminders |
@@ -34,9 +34,9 @@ Keep assignments and feedback with issues while they share the same transaction.
 
 ## One submission
 
-1. The browser requests GPS only on a user action. With or without GPS, the resident checks the point and can move it. Leaflet displays the map. A map or address lookup failure leaves coordinate entry available.
+1. On `/map/`, the browser requests GPS only on a user action. The resident can move the pin or type coordinates. Django serves Leaflet and a fictional street plan locally. Address lookup uses PostGIS. The page sends no requests to external tile or address providers. Coordinate entry works during a map or lookup outage.
 2. The server checks the session, CSRF token, input and image limits. It derives the reporter from the session. It decodes and re-encodes images into private storage under generated keys.
-3. In one database transaction, reserve the submission key, create the issue and photo references, append the first history entry and record a pending notification. Use a database sequence for the ticket number. Clean up unused uploads on rollback or replay.
+3. In one database transaction, reserve the submission key, match the original point to a ward, create the issue and photo references, append the first history entry and record a pending notification. Use a database sequence for the ticket number. Clean up unused uploads on rollback or replay.
 4. Return the receipt as soon as the transaction succeeds. After commit, queue notification delivery and optional analysis. A periodic job retries pending delivery if Redis was down. The original ticket stays visible.
 5. Later changes lock the issue, check scope and version again, apply an allowed transition and append an event in the same transaction. The server decides which events are safe for the resident to read.
 

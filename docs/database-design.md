@@ -28,6 +28,7 @@ A department can receive a report before a worker has been chosen. The current d
 | Department | UUID, unique code, display name, active flag. Retire a department without erasing past assignments. |
 | Category | Unique slug, English and Tamil labels, optional default department. Staff can override the suggested route. |
 | Ward | Unique code, name and multipolygon in SRID 4326. An unmatched point stays unassigned for review. |
+| Landmark | Unique name, address and geographic point in SRID 4326. Only public reference places belong here. |
 | IssueImage | Issue, private object key, content type, byte count, checksum and display order. Unique order per issue. |
 | Assignment | Issue, department, worker, assigned by, start time and nullable end time. Restrict workers to the selected department. |
 | StatusHistory | Issue, version, previous and new status, actor, public note and timestamp. The first entry has no previous status. Keep internal notes separate. |
@@ -84,7 +85,8 @@ erDiagram
 - Only one assignment per issue can have an empty end time. At assignment time a trigger checks that the worker is active and belongs to the active department handling the issue. End the previous assignment and create its replacement in one transaction.
 - A duplicate can link only to an open original. A trigger rejects chains and cycles. Existing links survive closure of the original. The workflow should lock both tickets in a consistent order and keep the other reporter's details private.
 - [Database triggers](../issues/migrations/0004_check_issue_records.py) check that a vote comes from an active citizen on a public issue, feedback comes from the reporter after closure, and evidence belongs to a resolution event. The API must still check who is making each request.
-- GiST indexes cover issue points and ward boundaries. [The nearby query](../issues/models.py) uses PostGIS geography distances in metres and keeps any existing filters. Separate indexes support the reporter list, department queue and open deadlines.
+- GiST indexes cover issue points, landmarks and ward boundaries. [Ward matching](../issues/locations.py) uses `ST_Covers`. Only a single matching ward is stored. Unmatched points and overlaps need review.
+- The [private distance query](../issues/models.py) uses PostGIS geography distances in metres. The [public search](../issues/locations.py) first limits approved candidates to the radius plus 200 m. This covers the maximum displacement from snapping to a 0.002° grid. The final radius check, grouping and ordering use the grid points. Separate indexes support the reporter list, department queue and open deadlines.
 - PostgreSQL rejects updates and deletes on audit entries. Foreign keys protect past actors and assignments. Disable retired accounts to retain that history.
 - The [account limits](../accounts/limits.py) table stores a keyed hash for each route and IP or email, a count and an expiry. Updates lock the counter row. The next limited request removes expired counters. Signup codes are signed, and reset codes depend on the current password hash. Neither code is stored in this table.
 - The first ticket, photo references, initial history event and pending in-app notification commit together. Failed writes trigger cleanup of uploaded files. Prediction and notification delivery belong to later milestones. See the [local reporting checks](local-setup.md#6-file-and-track-a-report).

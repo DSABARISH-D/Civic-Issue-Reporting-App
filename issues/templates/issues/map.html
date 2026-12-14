@@ -1,0 +1,127 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Find a location · CivicConnect</title>
+  <link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
+  <link rel="stylesheet" href="{% static 'issues/map.css' %}">
+  <script defer src="{% static 'leaflet/leaflet.js' %}"></script>
+  <script defer src="{% static 'issues/map.js' %}"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <svg viewBox="0 0 32 36" aria-hidden="true">
+          <path fill="currentColor" d="M16 36C11 31 1 23 1 15a15 15 0 1130 0c0 8-10 16-15 21Z"/>
+          <path fill="none" stroke="white" stroke-width="2.7" d="M9 21v-8h5v8m0-6V9h5v12m0-6h4v6"/>
+        </svg>
+        <span>Civic<b>Connect</b></span>
+      </div>
+      <span class="badge">Demo town</span>
+    </div>
+  </header>
+  <main class="wrap" data-search="{% url 'search-address' %}" data-lookup="{% url 'lookup-point' %}"
+        data-nearby="{% url 'nearby' %}">
+    <h1>Find a location</h1>
+    <p class="intro">Choose the issue location to check its ward and see nearby public reports.</p>
+    <noscript>Enable JavaScript for this map. You can also enter coordinates directly in the reporting API.</noscript>
+
+    <div class="layout">
+      <section class="panel picker" aria-label="Choose a location">
+        <form id="search" autocomplete="off">
+          {% csrf_token %}
+          <label for="address">Address or landmark</label>
+          <div class="search">
+            <input id="address" type="search" placeholder="Try Market Road" minlength="2" maxlength="120" required>
+            <button aria-label="Search addresses">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            </button>
+          </div>
+          <div id="matches" aria-live="polite"></div>
+        </form>
+        <button id="gps" class="outline" aria-describedby="consent">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/>
+            <path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>
+          </svg>
+          Use my location
+        </button>
+        <p class="hint" id="consent">If you allow GPS, your browser sends CivicConnect one location for a ward check. Or enter coordinates below.</p>
+        <p class="notice" role="status" id="gps-status"></p>
+
+        <form id="coordinates" autocomplete="off">
+          <div class="pair">
+            <label>Latitude
+              <input type="number" step="any" min="-90" max="90" id="latitude" required>
+            </label>
+            <label>Longitude
+              <input type="number" step="any" min="-180" max="180" id="longitude" required>
+            </label>
+          </div>
+          <button class="primary">Move pin</button>
+        </form>
+        <div class="place" aria-live="polite">
+          <span class="eyebrow">Selected location</span>
+          <strong id="landmark"></strong>
+          <span id="street"></span>
+          <span id="ward"></span>
+          <button id="copy" class="link">Copy coordinates</button>
+        </div>
+      </section>
+
+      <section class="panel nearby" aria-label="Nearby public reports">
+        <div id="filters">
+          <label>Category
+            <select id="category">
+              <option value="">All categories</option>
+              {% for category in categories %}
+              <option value="{{ category.slug }}">{{ category.name_en }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Status
+            <select id="status">
+              <option value="">All statuses</option>
+              {% for value, label in statuses %}
+              <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Radius
+            <select id="radius">
+              <option value="500">500 m</option>
+              <option value="1000">1 km</option>
+              <option value="2000" selected>2 km</option>
+              <option value="5000">5 km</option>
+            </select>
+          </label>
+        </div>
+        <div class="map-frame">
+          <div id="map" aria-label="Demo town map. Click to place a pin or enter coordinates."
+               data-image="{% static 'issues/town.svg' %}"></div>
+          <button class="map-reset" id="reset">Reset pin</button>
+        </div>
+        <p role="status" class="notice" id="map-status"></p>
+        <div class="legend">
+          <span><i class="dot pin"></i>Selected pin</span>
+          <span><i class="dot"></i>Public reports</span>
+          <span>Drag the pin or tap the map</span>
+        </div>
+      </section>
+    </div>
+    <section class="panel results" aria-label="Report list">
+      <details id="details">
+        <summary><span id="total" aria-live="polite">Loading nearby reports…</span></summary>
+        <ul id="groups"></ul>
+        <button class="link" id="more" hidden>Show more</button>
+      </details>
+      <p class="hint">Public locations are approximate. This fictional map uses sample streets and landmarks.</p>
+    </section>
+  </main>
+</body>
+</html>

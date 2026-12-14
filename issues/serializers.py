@@ -22,12 +22,27 @@ class ReportText(serializers.CharField):
         return super().to_internal_value(data)
 
 
-class ReportInput(InputSerializer):
+class Coordinates(InputSerializer):
+    latitude = ReportNumber(min_value=-90, max_value=90)
+    longitude = ReportNumber(min_value=-180, max_value=180)
+
+
+class AddressInput(InputSerializer):
+    address = ReportText(min_length=2, max_length=120)
+
+
+class NearbyInput(Coordinates):
+    category = serializers.SlugField(max_length=50, required=False)
+    status = serializers.ChoiceField(choices=Status.choices, required=False)
+    radius_m = serializers.IntegerField(min_value=1, max_value=5000, default=2000)
+    page = serializers.IntegerField(min_value=1, required=False)
+    page_size = serializers.IntegerField(min_value=1, max_value=100, required=False)
+
+
+class ReportInput(Coordinates):
     category = serializers.SlugField(max_length=50)
     title = ReportText(max_length=120)
     description = ReportText(max_length=2000)
-    latitude = ReportNumber(min_value=-90, max_value=90)
-    longitude = ReportNumber(min_value=-180, max_value=180)
     address = ReportText(max_length=500, required=False, allow_blank=True)
     accuracy_m = ReportNumber(min_value=0, required=False, allow_null=True)
     images = serializers.ListField(
@@ -83,6 +98,7 @@ class ReportSummary(serializers.ModelSerializer):
 
 
 class ReportDetail(ReportSummary):
+    ward = serializers.CharField(source="ward.name", allow_null=True, read_only=True)
     longitude = serializers.FloatField(source="location.x")
     latitude = serializers.FloatField(source="location.y")
     images = serializers.SerializerMethodField()
@@ -94,6 +110,7 @@ class ReportDetail(ReportSummary):
             "latitude",
             "longitude",
             "accuracy_m",
+            "ward",
             "images",
         )
 

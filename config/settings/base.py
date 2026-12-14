@@ -21,6 +21,8 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.gis",
+    "django.contrib.staticfiles",
+    "leaflet",
     "rest_framework",
     "accounts",
     "departments",
@@ -29,6 +31,16 @@ INSTALLED_APPS = [
     "ai_engine",
     "audit",
 ]
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "APP_DIRS": True,
+    }
+]
+STATIC_URL = "/static/"
+STATIC_ROOT = Path(__file__).resolve().parents[2] / "staticfiles"
+LEAFLET_CONFIG = {"TILES": []}
 
 MIDDLEWARE = [
     "config.middleware.request_log",

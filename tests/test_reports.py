@@ -3,12 +3,13 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
+from django.contrib.gis.geos import MultiPolygon, Polygon
 from django.db import connections
 from django.test import Client
 from django.urls import reverse
 
 from accounts.models import User
-from departments.models import Category
+from departments.models import Category, Ward
 from issues.models import Issue, Status, StatusHistory
 from notifications.models import Channel, Notification
 
@@ -87,6 +88,7 @@ def test_submission_and_private_tracking(signed_in, resident, draft, caplog):
     assert "no-store" in detail["Cache-Control"]
     assert detail.json().items() >= fields.items()
     assert detail.json()["images"] == []
+    assert detail.json()["ward"] is None
     assert not {"request_hash", "submission_key", "reported_by"} & detail.json().keys()
     history = signed_in.get(response["Location"] + "history/").json()["results"]
     assert history == [
@@ -282,3 +284,28 @@ def test_concurrent_retries_create_one_ticket_and_event(resident, draft):
         == Notification.objects.count()
         == 1
     )
+
+
+def test_server_matches_ward_only_on_first_submission(signed_in, draft, monkeypatch):
+    boundary = Polygon.from_bbox((77.22, 11.49, 77.27, 11.53))
+    ward = Ward.objects.create(
+        code="central", name="Central", boundary=MultiPolygon(boundary, srid=4326)
+    )
+    assert submit(signed_in, draft | {"ward": "central"}).status_code == 400
+
+    def unavailable(*args, **kwargs):
+        raise AssertionError("Submission should not depend on address lookup")
+
+    monkeypatch.setattr("issues.map_views.nearest_landmark", unavailable)
+    key = uuid4()
+    response = submit(signed_in, draft, key)
+    assert response.status_code == 201
+    assert signed_in.get(response["Location"]).json()["ward"] == ward.name
+    assert Issue.objects.get().department is None
+
+    ward.boundary = MultiPolygon(Polygon.from_bbox((0, 0, 1, 1)), srid=4326)
+    ward.save()
+    assert submit(signed_in, draft, key).status_code == 200
+    assert Issue.objects.get().ward == ward
+    assert submit(signed_in, draft).status_code == 201
+    assert Issue.objects.get(ward=None).department is None
