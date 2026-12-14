@@ -1,6 +1,6 @@
 # Database design
 
-PostgreSQL stores each ticket and its history. PostGIS stores the original point and ward boundaries. The database keeps private object keys for images. The upload service comes later. The [first migration](../accounts/migrations/0001_initial.py) creates the custom user with a UUID, unique lower-case email, role and language. The [next migration](../accounts/migrations/0002_user_department.py) links staff to departments.
+PostgreSQL stores each ticket and its history. PostGIS stores the original point and ward boundaries. The [photo service](../issues/photos.py) stores re-encoded photos privately and keeps generated keys, checksums, byte counts and display order in the database. The [first migration](../accounts/migrations/0001_initial.py) creates the custom user with a UUID, unique lower-case email, role and language. The [next migration](../accounts/migrations/0002_user_department.py) links staff to departments.
 
 ## Routing and repair
 
@@ -80,11 +80,11 @@ erDiagram
 
 ## Database rules and application checks
 
-- Each reporter can use a submission key once. The submission API must compare the saved request hash before returning a receipt on retry. The history table allows one row per issue and version.
+- Each reporter can use a submission key once. The [submission service](../issues/submission.py) hashes the normalised fields and original file checksums in upload order. A matching retry returns the same receipt. A changed draft with the same key returns 409. The history table allows one row per issue and version.
 - Only one assignment per issue can have an empty end time. At assignment time a trigger checks that the worker is active and belongs to the active department handling the issue. End the previous assignment and create its replacement in one transaction.
 - A duplicate can link only to an open original. A trigger rejects chains and cycles. Existing links survive closure of the original. The workflow should lock both tickets in a consistent order and keep the other reporter's details private.
 - [Database triggers](../issues/migrations/0004_check_issue_records.py) check that a vote comes from an active citizen on a public issue, feedback comes from the reporter after closure, and evidence belongs to a resolution event. The API must still check who is making each request.
 - GiST indexes cover issue points and ward boundaries. [The nearby query](../issues/models.py) uses PostGIS geography distances in metres and keeps any existing filters. Separate indexes support the reporter list, department queue and open deadlines.
 - PostgreSQL rejects updates and deletes on audit entries. Foreign keys protect past actors and assignments. Disable retired accounts to retain that history.
 - The [account limits](../accounts/limits.py) table stores a keyed hash for each route and IP or email, a count and an expiry. Updates lock the counter row. The next limited request removes expired counters. Signup codes are signed, and reset codes depend on the current password hash. Neither code is stored in this table.
-- The models store image metadata, suggested labels and notification records. File checks, prediction and delivery belong to later milestones. See the [local data example](local-setup.md#4-load-demo-data-optional) for a repeatable test.
+- The first ticket, photo references, initial history event and pending in-app notification commit together. Failed writes trigger cleanup of uploaded files. Prediction and notification delivery belong to later milestones. See the [local reporting checks](local-setup.md#6-file-and-track-a-report).

@@ -14,13 +14,15 @@ The first endpoint is `GET /api/v1/health/`. It returns 200 when a PostGIS query
 
 Try [registration and login](docs/local-setup.md#5-try-an-account) with a synthetic email address. The [account API](docs/api-design.md#accounts-and-reference-data) uses browser sessions. Verification and recovery messages stay on your machine.
 
+A signed-in citizen can [file a report](docs/api-design.md#submit-a-report) with coordinates and up to three private photos. Reuse the same draft key to recover a lost receipt. The owner can [track the ticket](docs/api-design.md#reports-and-tracking) and view its photos and history.
+
 After migrating a local development database, run `python manage.py seed_demo` to add three private sample reports. Try the [50-metre search](docs/local-setup.md#4-load-demo-data-optional) to find the pothole and the nearby streetlight. You can repeat the command without duplicating tickets or resetting edits.
 
 ## Try the design
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1–4 of the [roadmap](ROADMAP.md) are complete. Django stores reports and repair history, handles accounts and limits which reports each role can read. The screen demo still runs separately. Day 5 adds report submission and owner-only tracking.
+**Progress** · Days 1–5 of the [roadmap](ROADMAP.md) are complete. The reporting API works locally. The screen demo still runs separately. Day 6 adds location entry, ward matching and the nearby map.
 
 ## Design notes
 

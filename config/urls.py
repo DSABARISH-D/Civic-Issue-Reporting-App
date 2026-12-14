@@ -6,6 +6,7 @@ from .health import health
 urlpatterns = [
     path("api/v1/health/", never_cache(health), name="health"),
     path("api/v1/", include("accounts.urls")),
+    path("api/v1/", include("issues.urls")),
 ]
 
 handler404 = "config.errors.not_found"

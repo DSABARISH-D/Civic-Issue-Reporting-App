@@ -4,16 +4,10 @@ from rest_framework.decorators import (
     authentication_classes,
     permission_classes,
 )
-from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.status import HTTP_503_SERVICE_UNAVAILABLE
 
-
-class NotReady(APIException):
-    status_code = HTTP_503_SERVICE_UNAVAILABLE
-    default_code = "not_ready"
-    default_detail = "Service temporarily unavailable."
+from .errors import NotReady
 
 
 @api_view(["GET"])

@@ -1,6 +1,12 @@
 from django.http import JsonResponse
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.views import exception_handler
+
+
+class NotReady(APIException):
+    status_code = 503
+    default_code = "not_ready"
+    default_detail = "Service temporarily unavailable."
 
 
 def api_exception(exc, context):

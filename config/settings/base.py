@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -79,6 +80,14 @@ LANGUAGES = [("en", "English"), ("ta", "Tamil")]
 TIME_ZONE = "Asia/Kolkata"
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Report photos are read through an authorised view. Never serve this directory.
+MEDIA_ROOT = Path(
+    os.getenv("CIVIC_PRIVATE_MEDIA") or Path(__file__).resolve().parents[2] / "media"
+)
+FILE_UPLOAD_PERMISSIONS = 0o600
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 DEFAULT_FROM_EMAIL = "accounts@example.test"
 

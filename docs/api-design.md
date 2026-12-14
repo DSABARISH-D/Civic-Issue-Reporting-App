@@ -1,6 +1,6 @@
 # REST API design
 
-The base path is `/api/v1/`. The health check, account routes and department list work now. Report submission, tracking, categories and optional services are planned. Use JSON unless a request includes photos.
+The base path is `/api/v1/`. The health check, account routes, departments, categories, report submission and personal tracking work now. Use JSON unless a request includes photos.
 
 ## Check readiness
 
@@ -16,9 +16,9 @@ The base path is `/api/v1/`. The health check, account routes and department lis
 
 Both responses disable caching and include an `X-Request-ID` header. The server keeps database credentials, version strings and exception details out of the response.
 
-## Submit a report (planned)
+## Submit a report
 
-Send `POST /api/v1/issues/` with an `Idempotency-Key` header containing a new UUID for this draft. The same resident reuses the key on retries. A second request with the same key and content returns the original receipt. Changing the content under an existing key returns 409.
+Sign in as a citizen, fetch a fresh [CSRF token](#accounts-and-reference-data) and select a category from `GET /api/v1/categories/`. Send `POST /api/v1/issues/` with an `Idempotency-Key` header containing a new UUID for this draft. Save that UUID until you have the receipt.
 
 ```json
 {
@@ -27,13 +27,15 @@ Send `POST /api/v1/issues/` with an `Idempotency-Key` header containing a new UU
   "category": "road_damage",
   "latitude": 11.5052,
   "longitude": 77.2383,
-  "address": "Bus stand entrance, Sathyamangalam"
+  "address": "Bus stand entrance, Demo Central"
 }
 ```
 
-Use `multipart/form-data` with the same fields and one `images` part per photo for uploads. The address and photos are optional. Validate the [field lengths](database-design.md) and [upload limits](requirements.md) on the server. Latitude must be between −90 and 90, longitude between −180 and 180. Reject non-finite values. Ignore GPS availability when the user entered a valid point manually.
+Send a category slug, title (1–120 characters), description (1–2000 characters), latitude (−90 to 90) and longitude (−180 to 180). Coordinates must be finite. A landmark in `address` (up to 500 characters) and non-negative `accuracy_m` are optional. Manual coordinates work without GPS.
 
-A new receipt returns 201 and a `Location` header pointing to the detail URL. A successful replay returns 200.
+For photos, use `multipart/form-data` with the same fields and one `images` part per file. Send up to three still JPEG, PNG or WebP images, each at most 5 MiB and 16 megapixels. The total request limit is 16 MiB. The server checks the actual format, applies the orientation and stores private JPEG copies without the original metadata or filenames.
+
+A new receipt returns 201 and a `Location` header pointing to the detail URL. Retrying the same draft returns 200 with the original receipt, even if the status has since changed. Use the same key, text, coordinates and photo bytes in the same order. Changing the content under that key returns 409. Another citizen can independently report the same problem.
 
 ```json
 {
@@ -46,7 +48,7 @@ A new receipt returns 201 and a `Location` header pointing to the detail URL. A 
 }
 ```
 
-The server sets the reporter, status, priority and assignment. Reject attempts to set those fields in a public form. A title containing markup must display as plain text.
+The server takes the reporter from the session and rejects client-supplied status, priority, assignment and visibility fields. Display the text as plain text. A failed photo upload leaves no ticket. Retry the whole draft after storage recovers.
 
 ## Accounts and reference data
 
@@ -86,27 +88,33 @@ Each route counts requests in its own ten-minute window. PostgreSQL shares the c
 
 Use `Issue.objects.visible_to(request.user)` before looking up private reports. A citizen gets their own reports. A municipal administrator gets the whole queue. An officer gets reports routed to their active department. A worker gets current assignments in that department. A super admin has no automatic access to reports. Public summaries will need a separate redacted response, even for a report marked public.
 
-The planned `GET categories/` route will return public category codes and translated labels.
+`GET categories/` is public. Each entry has a `slug`, `name_en` and `name_ta`. Send the slug as the report's `category`.
 
-## Reports and tracking (planned)
+## Reports and tracking
 
-`{id}` is an issue UUID. Apply the [role and ownership checks](requirements.md) before exposing an object. Return 404 for tickets outside the caller's scope. Use 403 for a forbidden action on a visible ticket.
+`{id}` is the issue UUID in the receipt. These personal routes require a citizen session. Another citizen gets 404 for a private ticket, history or photo, even if the ticket has a public summary. Missing sessions and staff accounts get 403. The staff queue comes later.
 
 | Method | Path | Use |
 | --- | --- | --- |
 | POST | `issues/` | Submit a report |
+| GET | `issues/mine/` | Own reports, optionally filtered by exact `ticket_number` |
+| GET | `issues/{id}/` | Current details and the list of private image paths |
+| GET | `issues/{id}/history/` | Events in version order with public notes |
+| GET | `issues/{id}/images/{position}/` | Read a photo by its position, starting at 1. Each request checks ownership. |
+
+Category, report and history lists use `count`, `next`, `previous` and `results`. Pass `page` and `page_size` to select a page. The default size is 20 and the maximum is 100. Personal reports appear newest first.
+
+### Planned report routes
+
+| Method | Path | Use |
+| --- | --- | --- |
 | GET | `issues/` | Staff queue filtered by department, ward, category, status, priority or overdue flag |
-| GET | `issues/mine/` | Own reports, optionally filtered by exact ticket number |
 | GET | `issues/nearby/` | Public summaries by latitude, longitude and radius in metres. Return approximate locations only. |
-| GET | `issues/{id}/` | Private details for reporter or authorised staff |
 | PATCH | `issues/{id}/` | Reporter corrects a submitted title, description, category or location |
-| GET | `issues/{id}/history/` | Chronological events visible to this user |
 | POST | `issues/{id}/vote/` | Register one vote per citizen on an approved public issue |
 | POST | `issues/{id}/feedback/` | Owner rates a closed repair from 1 to 5 and may include a comment |
 
-List responses use `count`, `next`, `previous` and `results`. Default to 20 items, capped at 100. Order tickets by newest creation time and ID, history by increasing version.
-
-## Changes to a ticket
+## Changes to a ticket (planned)
 
 Each change below includes the last seen `version`. Recheck it in the write transaction. Return 409 on stale data or an invalid [transition](user-workflows.md). Return the updated status and version on success. Keep a reason with decisions that affect a resident.
 

@@ -18,7 +18,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 ```
 
-If you already have a checkout, start in its root and skip the clone. In a new terminal, activate the environment again with `source .venv/bin/activate`.
+If you already have a checkout, start in its root and skip the clone. In a new terminal, activate the environment again with `source .venv/bin/activate`. After updating from Day 4, rerun `python -m pip install -r requirements-dev.txt` to install Pillow for photo uploads.
 
 ## 2. Create local settings
 
@@ -122,7 +122,19 @@ Expect `citizen`. To test with an API client instead, stop the development serve
 
 To try staff invitations, run `python manage.py createsuperuser` with a new test address and enter a local password at the prompt. Sign in, load `GET /api/v1/departments/` and use the selected ID in `POST /api/v1/staff/`. Follow the [account API](api-design.md#accounts-and-reference-data) for CSRF headers, required fields and request limits.
 
-## 6. Run the checks
+## 6. File and track a report
+
+Run `python manage.py seed_demo` to load example categories. With the server running, try `curl http://127.0.0.1:8000/api/v1/categories/`. Choose a slug from the results. Use a signed-in citizen account and the [submission example](api-design.md#submit-a-report) to send a synthetic draft. Keep the same UUID when retrying. Open the path in the response's `Location` header with that citizen's session to see the current details.
+
+Photos are optional. The local server writes re-encoded copies under `media/reports/`, which Git ignores. Set `CIVIC_PRIVATE_MEDIA` to an absolute directory to change the storage root. Keep this directory outside public web roots and never map it to a static URL. Use the authenticated image paths in the report details. Each request checks ownership.
+
+To try the full flow without keeping any new records or uploads, run the focused tests. They use a separate database, temporary storage and synthetic images.
+
+```bash
+python -m pytest -q tests/test_reports.py tests/test_photos.py
+```
+
+## 7. Run the checks
 
 Run these with the database up and the virtual environment active.
 
@@ -155,3 +167,5 @@ The WSGI entry point defaults to `config.settings.production`. Management comman
 Run `python manage.py check --deploy --settings=config.settings.production` with those values before deployment. HTTPS redirects and secure cookies are enabled. The HSTS policy covers the current host only, so Django reports W005 and W021. Review subdomain coverage and preload with the domain owner before release.
 
 Rate limits use the server's `REMOTE_ADDR`. Configure the trusted HTTP server to supply the correct client address behind a proxy. The app ignores forwarded IP headers. Production mail stays in memory. External delivery needs approval and configuration before real users can receive codes.
+
+Before deployment, configure persistent private storage shared by the application workers and limit request bodies to 16 MiB at the proxy. Include photo files in backup and restore checks. The local directory on a disposable server cannot provide durable storage.
