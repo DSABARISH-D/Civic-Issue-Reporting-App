@@ -1,0 +1,85 @@
+<section id="job" class="panel job" aria-label="Selected ticket" tabindex="-1">
+  <div class="job-head">
+    <span class="number">{{ ticket.ticket_number }}</span>
+    <span class="tag {{ ticket.status }}">{{ ticket.get_status_display }}</span>
+  </div>
+  <h2>{{ ticket.title }}</h2>
+  <p>{{ ticket.description }}</p>
+  {% for url in images %}
+    <a class="photo" href="{{ url }}" target="_blank" rel="noopener">Photo {{ forloop.counter }}</a>
+  {% endfor %}
+  <dl>
+    <dt>Category</dt><dd>{{ ticket.category.name_en }}</dd>
+    <dt>Location</dt>
+    <dd>{{ ticket.ward.name|default:"Unknown ward" }}{% if ticket.address %} · {{ ticket.address }}{% endif %}<br>{{ ticket.location.y|floatformat:"-6u" }}, {{ ticket.location.x|floatformat:"-6u" }}</dd>
+    <dt>Department</dt><dd>{{ ticket.department.name|default:"Not routed" }}</dd>
+    <dt>Worker</dt><dd>{{ assigned_name|default:"Unassigned" }}</dd>
+    <dt>Priority</dt><dd class="{{ ticket.priority }}">{{ ticket.get_priority_display }}</dd>
+    <dt>Due</dt><dd>{% if ticket.overdue %}<span class="late">Overdue · </span>{% endif %}{{ ticket.due_at|date:"d M Y, H:i"|default:"No deadline" }}{% if ticket.due_at %} IST{% endif %}</dd>
+  </dl>
+  {% if admin and ticket.status == "submitted" %}
+    <form method="post" action="{% url 'ticket-status' ticket.pk %}">
+      <input type="hidden" name="status" value="under_review">
+      <button>Start review</button>
+    </form>
+  {% endif %}
+  {% if can_route %}
+    <details {% if not ticket.department_id and ticket.status == "under_review" %}open{% endif %}>
+      <summary>{% if ticket.department_id %}Edit route or deadline{% else %}Route to department{% endif %}</summary>
+      {% if not ticket.department_id %}
+        <p>{% if suggestion %}Suggested team · {{ suggestion.name }}{% else %}No matching rule or ward. Choose a team after review.{% endif %}</p>
+      {% endif %}
+      <form method="post" action="{% url 'ticket-route' ticket.pk %}">
+        <label>Receiving department
+          <select name="department_id" required>
+            <option value="">Choose a department</option>
+            {% for team in teams %}
+              <option value="{{ team.pk }}" {% if team.pk == ticket.department_id or not ticket.department_id and team.pk == suggestion.pk %}selected{% endif %}>{{ team.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Deadline in IST (optional)<input type="datetime-local" name="due_at" value="{{ ticket.due_at|date:'Y-m-d\TH:i' }}"></label>
+        <button>Save route</button>
+      </form>
+    </details>
+  {% endif %}
+  {% if not worker and ticket.status == "under_review" and ticket.department_id %}
+    <form method="post" action="{% url 'ticket-verify' ticket.pk %}">
+      <label>Internal review note (optional)<input name="note" maxlength="500"></label>
+      <button>Verify report</button>
+    </form>
+  {% endif %}
+  {% if not worker and ticket.status == "verified" or admin and ticket.assigned_to %}
+    <details {% if not ticket.assigned_to %}open{% endif %}>
+      <summary>{% if ticket.assigned_to %}Reassign worker{% else %}Assign worker{% endif %}</summary>
+      {% if workers %}
+        <form method="post" action="{% url 'ticket-assign' ticket.pk %}">
+          <input type="hidden" name="department_id" value="{{ ticket.department_id }}">
+          <label>Field worker
+            <select name="worker_id" required>
+              <option value="">Choose a worker</option>
+              {% for option in workers %}<option value="{{ option.id }}">{{ option.name }}</option>{% endfor %}
+            </select>
+          </label>
+          {% if ticket.assigned_to %}<label>Reason for reassignment<input name="reason" maxlength="500" required></label>{% endif %}
+          <button>Save assignment</button>
+        </form>
+      {% else %}<p>No other active workers in this department.</p>{% endif %}
+    </details>
+  {% endif %}
+  {% if can_prioritize %}
+    <details>
+      <summary>Change priority</summary>
+      <form method="post" action="{% url 'ticket-priority' ticket.pk %}">
+        <label>New priority
+          <select name="priority" required>
+            <option value="">Choose a priority</option>
+            {% for value, text in priorities %}{% if value != ticket.priority %}<option value="{{ value }}">{{ text }}</option>{% endif %}{% endfor %}
+          </select>
+        </label>
+        <label>Reason for change<input name="reason" maxlength="500" required></label>
+        <button>Save priority</button>
+      </form>
+    </details>
+  {% endif %}
+</section>

@@ -1,0 +1,140 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Repair queue · CivicConnect</title>
+  <link rel="stylesheet" href="{% static 'issues/queue.css' %}">
+  <script defer src="{% static 'issues/queue.js' %}"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <svg viewBox="0 0 32 36" aria-hidden="true">
+          <path fill="currentColor" d="M16 36C11 31 1 23 1 15a15 15 0 1130 0c0 8-10 16-15 21Z"/>
+          <path fill="none" stroke="white" stroke-width="2.7" d="M9 21v-8h5v8m0-6V9h5v12m0-6h4v6"/>
+        </svg>
+        <span>Civic<b>Connect</b></span>
+      </div>
+      {% if staff or signed_in %}
+        <span class="role">{{ staff.get_role_display }}</span>
+        <form method="post" action="{% url 'logout' %}" data-session>
+          <button class="secondary">Sign out</button>
+        </form>
+      {% else %}<span class="role">Staff portal</span>{% endif %}
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to sign in and make changes.</noscript>
+    {% if invalid %}
+      <p class="panel empty">Check your filters. <a href="{% url 'queue' %}">Reset queue</a></p>
+    {% elif not staff %}
+      <section class="panel login">
+        {% if signed_in %}
+          <h1>Staff access required</h1>
+          <p>Sign out and use an active municipal, officer or worker account.</p>
+        {% else %}
+          <h1>Staff sign in</h1>
+          <p>Use your municipal account to open the repair queue.</p>
+          <form method="post" action="{% url 'login' %}" data-session>
+            <label>Email<input type="email" name="email" autocomplete="username" required></label>
+            <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+            <button>Sign in</button>
+          </form>
+        {% endif %}
+      </section>
+    {% else %}
+      <div class="heading">
+        <h1>{% if worker %}My assignments{% else %}Repair queue{% endif %}</h1>
+        {% if not admin %}<span class="team">{{ staff.department.name }}</span>{% endif %}
+      </div>
+      <nav aria-label="Queue views">
+        <a href="{% url 'queue' %}" {% if not filters.unassigned and not filters.overdue %}aria-current="page"{% endif %}>All tickets</a>
+        {% if not worker %}<a href="?unassigned=true" {% if filters.unassigned == "true" %}aria-current="page"{% endif %}>No worker</a>{% endif %}
+        <a href="?overdue=true" {% if filters.overdue == "true" %}aria-current="page"{% endif %}>Overdue</a>
+      </nav>
+      <button type="button" id="toggle" class="secondary" hidden aria-controls="filters" aria-expanded="false">Filters{% if filters.category or filters.status or filters.priority or filters.department or filters.ward %} applied{% endif %}</button>
+      <form class="filters" id="filters" method="get">
+        {% if filters.unassigned %}<input type="hidden" name="unassigned" value="{{ filters.unassigned }}">{% endif %}
+        {% if filters.overdue %}<input type="hidden" name="overdue" value="{{ filters.overdue }}">{% endif %}
+        {% if admin %}
+          <label>Department
+            <select name="department">
+              <option value="">All departments</option>
+              <option value="unrouted" {% if filters.department == "unrouted" %}selected{% endif %}>Not routed</option>
+              {% for team in teams %}<option value="{{ team.code }}" {% if filters.department == team.code %}selected{% endif %}>{{ team.name }}</option>{% endfor %}
+            </select>
+          </label>
+        {% endif %}
+        <label>Ward
+          <select name="ward">
+            <option value="">All wards</option>
+            {% for ward in wards %}<option value="{{ ward.code }}" {% if filters.ward == ward.code %}selected{% endif %}>{{ ward.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Category
+          <select name="category">
+            <option value="">All categories</option>
+            {% for category in categories %}<option value="{{ category.slug }}" {% if filters.category == category.slug %}selected{% endif %}>{{ category.name_en }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="">All statuses</option>
+            {% for value, text in statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ text }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Priority
+          <select name="priority">
+            <option value="">All priorities</option>
+            {% for value, text in priorities %}<option value="{{ value }}" {% if filters.priority == value %}selected{% endif %}>{{ text }}</option>{% endfor %}
+          </select>
+        </label>
+        <button>Apply filters</button>
+      </form>
+      {% if tickets %}
+        <div class="workspace" data-ticket="{{ ticket.pk }}" data-version="{{ ticket.version }}">
+          <section class="panel list" aria-label="Tickets">
+            <div class="list-head">
+              <strong>{{ page.paginator.count }} ticket{{ page.paginator.count|pluralize }}</strong>
+              <span>Overdue first</span>
+            </div>
+            {% for item in tickets %}
+              <a class="row" href="{% querystring filters ticket=item.pk %}#job" {% if item.pk == ticket.pk %}aria-current="true"{% endif %}>
+                <span>
+                  <span class="number">{{ item.ticket_number }}</span>
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.department.name|default:"Not routed" }} · {{ item.ward.name|default:"Unknown ward" }}</span>
+                </span>
+                <span class="state">
+                  <span class="tag {{ item.status }}">{{ item.get_status_display }}</span>
+                  {% if item.overdue %}<span class="late">Overdue</span>{% else %}<span class="{{ item.priority }}">{{ item.get_priority_display }} priority</span>{% endif %}
+                </span>
+              </a>
+            {% endfor %}
+            {% if page.has_other_pages %}
+              <div class="pages">
+                {% if page.has_previous %}<a href="{% querystring filters page=page.previous_page_number ticket=None %}">Previous</a>{% endif %}
+                Page {{ page.number }} of {{ page.paginator.num_pages }}
+                {% if page.has_next %}<a href="{% querystring filters page=page.next_page_number ticket=None %}">Next</a>{% endif %}
+              </div>
+            {% endif %}
+          </section>
+          {% if ticket %}{% include "issues/job.html" %}
+          {% else %}<p class="panel job" id="job">This ticket is no longer on this page. Select another ticket.</p>{% endif %}
+        </div>
+      {% else %}
+        <div class="empty panel">
+          <h2>No matching tickets</h2>
+          <p>Try another filter or <a href="{% url 'queue' %}">show all tickets</a>.</p>
+        </div>
+      {% endif %}
+    {% endif %}
+  </main>
+</body>
+</html>

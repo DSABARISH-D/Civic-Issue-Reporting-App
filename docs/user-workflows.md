@@ -63,7 +63,7 @@ The [desktop and phone layouts](screens.svg) show how a repair appears to both t
 | Review | Read-only details with the selected location | Stacked summary, edit and submit actions |
 | My reports | Ticket, location and latest status in each row | Compact rows with wrapping text and a status label |
 | Tracking | Ticket summary next to dated progress | Summary above the timeline |
-| Staff queue, planned | Filters, ticket list and an assignment panel | Filter sheet followed by the selected job and evidence controls |
+| [Staff queue](local-setup.md#8-try-the-staff-queue) | Filters, ticket list and the selected job side by side | Expandable filters followed by tickets and the selected job |
 
 ## Check the wireframe
 

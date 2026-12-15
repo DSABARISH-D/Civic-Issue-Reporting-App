@@ -25,6 +25,7 @@ from departments.models import Category
 
 from .models import Issue
 from .photos import PhotoUnavailable, UploadTooLarge
+from .queue import QueueAccess, QueueItem, filtered_queue
 from .serializers import HistoryEntry, ReportDetail, ReportInput, ReportSummary, receipt
 from .submission import submit_report
 
@@ -69,8 +70,20 @@ class PrivateView(APIView):
         return get_object_or_404(self.reports(), pk=pk)
 
 
-class SubmitReport(PrivateView):
+class ReportCollection(PrivateView):
     parser_classes = (JSONParser, MultiPartParser)
+
+    def get_permissions(self):
+        if self.request.method in ("GET", "HEAD"):
+            return [QueueAccess()]
+        return super().get_permissions()
+
+    def get(self, request):
+        reports, _ = filtered_queue(request.user, request.query_params.dict())
+        pages = ReportPages()
+        page = pages.paginate_queryset(reports, request)
+        items = QueueItem(page, many=True, context={"user": request.user})
+        return pages.get_paginated_response(items.data)
 
     def initial(self, request, *args, **kwargs):
         # Check the body size before session authentication parses multipart data.

@@ -1,14 +1,20 @@
 from django.urls import path
 
-from . import map_views, views
+from . import map_views, routing, staff_views, views
 
 urlpatterns = [
     path("categories/", views.Categories.as_view(), name="categories"),
     path("locations/search/", map_views.SearchAddress.as_view(), name="search-address"),
     path("locations/lookup/", map_views.LookupPoint.as_view(), name="lookup-point"),
     path("issues/nearby/", map_views.Nearby.as_view(), name="nearby"),
-    path("issues/", views.SubmitReport.as_view(), name="submit-report"),
+    path("issues/", views.ReportCollection.as_view(), name="submit-report"),
     path("issues/mine/", views.MyReports.as_view(), name="my-reports"),
+    path("queue/<uuid:pk>/", staff_views.StaffDetail.as_view(), name="staff-detail"),
+    path(
+        "queue/<uuid:pk>/images/<int:position>/",
+        staff_views.StaffPhoto.as_view(),
+        name="staff-photo",
+    ),
     path("issues/<uuid:pk>/", views.TrackReport.as_view(), name="report-detail"),
     path(
         "issues/<uuid:pk>/history/",
@@ -21,3 +27,18 @@ urlpatterns = [
         name="report-photo",
     ),
 ]
+
+for action, form in (
+    ("status", routing.StartReview),
+    ("route", routing.Route),
+    ("verify", routing.Verify),
+    ("assign", routing.Assign),
+    ("priority", routing.ChangePriority),
+):
+    urlpatterns.append(
+        path(
+            f"issues/<uuid:pk>/{action}/",
+            staff_views.TicketAction.as_view(form_class=form),
+            name=f"ticket-{action}",
+        )
+    )

@@ -1,6 +1,6 @@
 # REST API design
 
-The base path is `/api/v1/`. The health check, account routes, departments, categories, report submission, personal tracking and map queries work now. Use JSON unless a request includes photos.
+The base path is `/api/v1/`. The health check, account routes, departments, categories, report submission, personal tracking, map queries and staff queue work now. Use JSON unless a request includes photos.
 
 ## Check readiness
 
@@ -110,7 +110,7 @@ Public results omit ticket numbers, identifiers, free text, contacts, photos and
 
 ## Reports and tracking
 
-`{id}` is the issue UUID in the receipt. These personal routes require a citizen session. Another citizen gets 404 for a private ticket, history or photo, even if the ticket has a public summary. Missing sessions and staff accounts get 403. The staff queue comes later.
+`{id}` is the issue UUID in the receipt. These personal routes require a citizen session. Another citizen gets 404 for a private ticket, history or photo, even if the ticket has a public summary. Missing sessions and staff accounts get 403. Staff use the separate queue below.
 
 | Method | Path | Use |
 | --- | --- | --- |
@@ -126,22 +126,36 @@ Category, report and history lists use `count`, `next`, `previous` and `results`
 
 | Method | Path | Use |
 | --- | --- | --- |
-| GET | `issues/` | Staff queue filtered by department, ward, category, status, priority or overdue flag |
 | PATCH | `issues/{id}/` | Reporter corrects a submitted title, description, category or location |
 | POST | `issues/{id}/vote/` | Register one vote per citizen on an approved public issue |
 | POST | `issues/{id}/feedback/` | Owner rates a closed repair from 1 to 5 and may include a comment |
 
-## Changes to a ticket (planned)
+## Staff queue and routing
 
-Each change below includes the last seen `version`. Recheck it in the write transaction. Return 409 on stale data or an invalid [transition](user-workflows.md). Return the updated status and version on success. Keep a reason with decisions that affect a resident.
+The [queue page](local-setup.md#8-try-the-staff-queue) and these routes share the same access rules. Municipal administrators can see all reports, officers see their active department and workers see only current assignments. An unrelated ticket or photo returns 404. Citizens, super admins and visitors get 403 on the staff API.
+
+- `GET issues/` returns a paginated queue. Combine `department` and `ward` codes, `category` slug, `status`, `priority`, exact `ticket_number`, `overdue` and `unassigned`. Use `department=unrouted` to find tickets without a department or `unassigned=true` for tickets without a current worker. Both boolean filters accept `true` and `false`.
+- `GET queue/{id}/` includes the description, coordinates, photo links and eligible workers for the current action. `assigned_to` is the worker UUID or `null`. `GET queue/{id}/images/{position}/` checks access again before serving the JPEG.
+- Overdue means the ticket is open and its deadline has passed. The queue puts these tickets first, then sorts by priority, nearest deadline and oldest submission. Tickets without deadlines stay out of `overdue=true`.
+
+Administrators see a `suggested_department_id` when the ward is known and the category has an active default team. They can choose a different team. Missing rules, unknown wards and inactive teams give no suggestion. An administrator must explicitly save the route.
+
+Send the CSRF cookie and header with each POST. Include the last seen `version` in the JSON body. Success returns `id`, `status` and the new `version`. On 409 reload the ticket and review the current state before retrying. A reason or internal note can contain up to 500 characters and stays out of the citizen timeline.
 
 | Method | Path | Additional fields |
 | --- | --- | --- |
-| POST | `issues/{id}/status/` | `status` for starting review, starting work, closing or rejecting. Rejection requires `reason`. |
-| POST | `issues/{id}/route/` | `department_id` chosen by a municipal administrator |
-| POST | `issues/{id}/verify/` | Optional review note |
-| POST | `issues/{id}/assign/` | `department_id` and `worker_id`. Reassignment also requires a reason. |
-| POST | `issues/{id}/priority/` | `priority` and `reason` |
+| POST | `issues/{id}/status/` | Administrator starts review of a submitted report with `"status":"under_review"`. |
+| POST | `issues/{id}/route/` | Administrator selects an active `department_id` before assignment. Optional `reason` and ISO 8601 `due_at`. Omit the date to preserve it or send `null` to clear it. Times without an offset use Asia/Kolkata. Routing preserves the status. |
+| POST | `issues/{id}/verify/` | Administrator or receiving officer verifies a routed report under review. Optional `note`. |
+| POST | `issues/{id}/assign/` | Administrator or receiving officer sends the current `department_id` and an active `worker_id` from that team for a verified report. Only administrators can replace the worker on an assigned or in-progress job. A replacement requires a `reason` and preserves the status. |
+| POST | `issues/{id}/priority/` | Administrator changes an open ticket's `priority` with a required `reason`. |
+
+## Further ticket changes (planned)
+
+Day 8 adds starting work, closing, rejection with a reason and the remaining [repair steps](user-workflows.md). Each update will use the same version check.
+
+| Method | Path | Additional fields |
+| --- | --- | --- |
 | POST | `issues/{id}/duplicate/` | `original_id` and `reason` |
 | POST | `issues/{id}/resolve/` | Multipart repair note and at least one evidence photo |
 | POST | `issues/{id}/reopen/` | `reason` from the reporter or administrator |

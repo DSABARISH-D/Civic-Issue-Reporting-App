@@ -42,6 +42,10 @@ Keep assignments and feedback with issues while they share the same transaction.
 
 See the [schema](database-design.md) and [request examples](api-design.md).
 
+## Routing and assignment
+
+The Django staff page and API use the same [queue query](../issues/queue.py) to apply access rules before filtering and pagination. The page posts changes to the [staff API](api-design.md#staff-queue-and-routing). The [routing service](../issues/routing.py) reloads the acting account and locks the ticket before checking the submitted version. It checks the active department and worker again while assigning. A failed audit write rolls back the whole edit, including any replacement assignment.
+
 ## What can fail
 
 | Failure | Behaviour |

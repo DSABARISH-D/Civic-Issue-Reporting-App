@@ -20,11 +20,15 @@ After migrating a local development database, run `python manage.py seed_demo` t
 
 To [try the map](docs/local-setup.md#7-try-the-map), run `python manage.py seed_demo --map` and open [the local map](http://127.0.0.1:8000/map/). Search a fictional street, drag the pin or type coordinates. GPS is optional. The map groups approved reports at approximate locations. New reports stay private and the server checks which ward covers the pin.
 
+## Try the staff queue
+
+Follow the [local demo steps](docs/local-setup.md#8-try-the-staff-queue) to load a fictional Roads team, set local passwords and open [the repair queue](http://127.0.0.1:8000/queue/). Route an overdue report as a municipal administrator, verify and assign it as a department officer, then sign in as the worker to see the job.
+
 ## Try the design
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1–6 of the [roadmap](ROADMAP.md) are complete. The reporting API and map run locally. The screen demo still runs separately. Day 7 adds the municipal queue and staff assignments.
+**Progress** · Days 1–7 of the [roadmap](ROADMAP.md) are complete. The reporting API, map and staff queue run locally. Day 8 adds repair progress, evidence, reopening and feedback.
 
 ## Design notes
 
@@ -35,5 +39,6 @@ Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern 
 | Where does the Python code belong? | [Architecture](docs/architecture.md) |
 | What do we store and how do the records connect? | [Database design](docs/database-design.md) |
 | How will the website and mobile app talk to the server? | [REST API](docs/api-design.md) |
+| How do teams receive work? | [Staff queue and routing](docs/api-design.md#staff-queue-and-routing) |
 
 The responsive website and installable web app will share one Django backend. PostgreSQL with PostGIS handles location queries. Category suggestions and duplicate detection come later. A resident must always be able to submit a report without a model, a camera or GPS permission.

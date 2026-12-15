@@ -152,7 +152,27 @@ This adds eight synthetic public reports. It keeps the three original tickets pr
 
 Keep GPS off for manual testing or use a simulated location in browser developer tools. **Use my location** requests one reading and requires localhost or HTTPS. The browser checks the precise pin with CivicConnect and rounds the centre for nearby searches. The automated checks below simulate GPS and denied permission.
 
-## 8. Run the checks
+## 8. Try the staff queue
+
+Use a local development database. Day 7 uses the existing tables and dependencies. The optional queue data adds a Roads officer, two field workers and a private overdue report to the usual samples. The accounts start without passwords. Choose different local passwords at the prompts. Repeating the seed keeps passwords, deadlines and assignments intact.
+
+```bash
+python manage.py seed_demo --queue
+python manage.py changepassword municipal_admin@example.test
+python manage.py changepassword roads-officer@example.test
+python manage.py changepassword roads-worker@example.test
+```
+
+Open [the staff queue](http://127.0.0.1:8000/queue/) with Django running. Sign out between roles.
+
+1. As `municipal_admin@example.test`, open **Overdue**. Select **Faded crossing by the market**. It is already under review. Confirm the suggested Roads team with **Save route**. For a newly submitted report, also use **Start review**.
+2. As `roads-officer@example.test`, select the crossing and choose **Verify report**. Select Anu and **Save assignment**.
+3. As `roads-worker@example.test`, check that the crossing appears in **My assignments**. This view is read-only until the repair workflow is available.
+4. As the administrator, select **Reassign worker**, choose Dev and enter a reason. Sign back in as Anu and check that the job is gone.
+
+For a repeatable run without setting demo passwords, use the optional browser tests below. They generate temporary credentials in a test database. No staff invitation or external message is sent.
+
+## 9. Run the checks
 
 Run these with the database up and the virtual environment active.
 
@@ -165,12 +185,12 @@ ruff check .
 ruff format --check .
 ```
 
-The optional browser tests start a local server with a separate test database. They cover pin movement, search, filters, the narrow layout and failures of GPS, Leaflet and the lookup service.
+The optional browser tests start a local server with a separate test database. They cover the map, GPS and lookup failures, staff sign-in, narrow layouts, routing, assignment, handover and stale edits.
 
 ```bash
 python -m pip install playwright
 python -m playwright install chromium --only-shell
-python -m pytest -q tests/browser_map.py
+python -m pytest -q tests/browser_map.py tests/browser_queue.py
 ```
 
 If you already have Chromium, skip the browser download and set `CHROMIUM_PATH` to its executable path.
@@ -194,7 +214,7 @@ The WSGI entry point defaults to `config.settings.production`. Management comman
 
 Run `python manage.py check --deploy --settings=config.settings.production` with those values before deployment. HTTPS redirects and secure cookies are enabled. The HSTS policy covers the current host only, so Django reports W005 and W021. Review subdomain coverage and preload with the domain owner before release.
 
-Run `python manage.py collectstatic --noinput --settings=config.settings.production` to prepare the map assets. Serve only the collected `staticfiles/` directory at `/static/` on the same origin. Grant the static server read access to those assets. Keep private media separate. Exclude request bodies and query strings from proxy logs. The bundled map and directory are for the fictional town only.
+Run `python manage.py collectstatic --noinput --settings=config.settings.production` to prepare the map and queue assets. Serve only the collected `staticfiles/` directory at `/static/` on the same origin. Grant the static server read access to those assets. Keep private media separate. Exclude request bodies and query strings from proxy logs. The bundled map and directory are for the fictional town only.
 
 Rate limits use the server's `REMOTE_ADDR`. Configure the trusted HTTP server to supply the correct client address behind a proxy. The app ignores forwarded IP headers. Production mail stays in memory. External delivery needs approval and configuration before real users can receive codes.
 

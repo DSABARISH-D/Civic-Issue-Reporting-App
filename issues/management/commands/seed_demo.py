@@ -58,11 +58,13 @@ MAP_REPORTS = (
 )
 
 
-def demo_user(role, department=None):
+def demo_user(role, department=None, *, alias=None, first_name=""):
+    alias = alias or role
     user, _ = User.objects.get_or_create(
-        id=uuid5(NAMESPACE_URL, f"https://example.test/demo/users/{role}"),
+        id=uuid5(NAMESPACE_URL, f"https://example.test/demo/users/{alias}"),
         defaults={
-            "email": f"{role}@example.test",
+            "email": f"{alias}@example.test",
+            "first_name": first_name,
             "password": make_password(None),
             "role": role,
             "department": department,
@@ -72,7 +74,16 @@ def demo_user(role, department=None):
 
 
 def add_report(
-    *, category, title, description, location, ward, steps, worker=None, public=False
+    *,
+    category,
+    title,
+    description,
+    location,
+    ward,
+    steps,
+    worker=None,
+    public=False,
+    due_at=None,
 ):
     reporter = steps[0][1]
     started = timezone.now() - timedelta(hours=len(steps))
@@ -87,6 +98,7 @@ def add_report(
             "location": Point(*location, srid=4326),
             "category": category,
             "ward": ward,
+            "due_at": due_at,
             "department": category.default_department if worker else None,
             "request_hash": hashlib.sha256(
                 f"{title}|{description}|{location}|{category.slug}".encode()
@@ -127,6 +139,11 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             "--map", action="store_true", help="Add public map samples."
+        )
+        parser.add_argument(
+            "--queue",
+            action="store_true",
+            help="Add a Roads team and an overdue ticket.",
         )
 
     @transaction.atomic
@@ -199,6 +216,20 @@ class Command(BaseCommand):
             description="A steady leak has formed a puddle at the north gate.",
             steps=submitted,
         )
+        if options["queue"]:
+            roads = teams["roads"]
+            demo_user(User.Role.OFFICER, roads, alias="roads-officer")
+            demo_user(User.Role.WORKER, roads, alias="roads-worker", first_name="Anu")
+            demo_user(User.Role.WORKER, roads, alias="roads-relief", first_name="Dev")
+            add_report(
+                category=categories["traffic"],
+                ward=ward,
+                location=(77.2358, 11.514),
+                title="Faded crossing by the market",
+                description="The paint has worn off the crossing at the junction.",
+                steps=[*submitted, (Status.UNDER_REVIEW, admin)],
+                due_at=timezone.now() - timedelta(minutes=30),
+            )
         if options["map"]:
             for slug, title, lon, lat in MAP_REPORTS:
                 steps = (
