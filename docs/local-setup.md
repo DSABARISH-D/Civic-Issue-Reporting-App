@@ -18,7 +18,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 ```
 
-If you already have a checkout, start in its root and skip the clone. In a new terminal, activate the environment again with `source .venv/bin/activate`. After pulling changes, rerun `python -m pip install -r requirements-dev.txt` and `python manage.py migrate` with the database running. Day 6 adds locally served Leaflet files and a landmark table.
+If you already have a checkout, start in its root and skip the clone. In a new terminal, activate the environment again with `source .venv/bin/activate`. After pulling changes, rerun `python -m pip install -r requirements-dev.txt` and `python manage.py migrate` with the database running. Day 8 adds the overdue reminder table. Apply the migration before opening the queue.
 
 ## 2. Create local settings
 
@@ -154,21 +154,29 @@ Keep GPS off for manual testing or use a simulated location in browser developer
 
 ## 8. Try the staff queue
 
-Use a local development database. Day 7 uses the existing tables and dependencies. The optional queue data adds a Roads officer, two field workers and a private overdue report to the usual samples. The accounts start without passwords. Choose different local passwords at the prompts. Repeating the seed keeps passwords, deadlines and assignments intact.
+Use a local development database. The optional queue data adds a Roads officer, two field workers and a private overdue report to the usual samples. The accounts start without passwords. Choose different local passwords at the prompts. Repeating the seed keeps passwords, deadlines and assignments intact.
 
 ```bash
 python manage.py seed_demo --queue
 python manage.py changepassword municipal_admin@example.test
 python manage.py changepassword roads-officer@example.test
 python manage.py changepassword roads-worker@example.test
+python manage.py remind_overdue
+python manage.py remind_overdue
 ```
+
+On a fresh demo, the first run adds one reminder for the administrator and the second adds zero. Run the command again after assigning work to flag overdue jobs for the assigned worker and department officers. It runs on demand and sends no email.
 
 Open [the staff queue](http://127.0.0.1:8000/queue/) with Django running. Sign out between roles.
 
 1. As `municipal_admin@example.test`, open **Overdue**. Select **Faded crossing by the market**. It is already under review. Confirm the suggested Roads team with **Save route**. For a newly submitted report, also use **Start review**.
 2. As `roads-officer@example.test`, select the crossing and choose **Verify report**. Select Anu and **Save assignment**.
-3. As `roads-worker@example.test`, check that the crossing appears in **My assignments**. This view is read-only until the repair workflow is available.
-4. As the administrator, select **Reassign worker**, choose Dev and enter a reason. Sign back in as Anu and check that the job is gone.
+3. As `roads-worker@example.test`, open the crossing in **My assignments** and choose **Start work**. Enter “Repainted the crossing” and attach a synthetic PNG, JPEG or WebP image. Choose **Submit repair**. Open **After photo 1** in **Ticket history**.
+4. To test a second visit, sign in as the administrator. Find the crossing under **All tickets**, select **Reopen repair**, give a reason and choose **Return to review**. The first photo stays in the history. Anu loses access until assigned again.
+
+To try confirmation instead of step 4, set a local password with `python manage.py changepassword citizen@example.test`. Sign in through the [account API](api-design.md#accounts-and-reference-data) as the demo reporter. Find the crossing in `GET /api/v1/issues/mine/` and use its ID and current version to [close and rate the repair](api-design.md#repairs-and-feedback). The citizen pages are planned for Day 9.
+
+Repair photos use the same private storage root as report photos, under `media/repairs/` by default. To exercise two repair attempts, access checks and concurrent edits with temporary images, run `python -m pytest -q tests/test_repairs.py`.
 
 For a repeatable run without setting demo passwords, use the optional browser tests below. They generate temporary credentials in a test database. No staff invitation or external message is sent.
 
@@ -185,7 +193,7 @@ ruff check .
 ruff format --check .
 ```
 
-The optional browser tests start a local server with a separate test database. They cover the map, GPS and lookup failures, staff sign-in, narrow layouts, routing, assignment, handover and stale edits.
+The optional browser tests start a local server with a separate test database. They cover the map, GPS and lookup failures, staff sign-in, narrow layouts, routing, assignment, handover, stale edits, repair uploads, reopening, rejection and duplicate links.
 
 ```bash
 python -m pip install playwright

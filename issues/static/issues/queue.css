@@ -29,7 +29,7 @@ h2 { font-size: 1.28rem; }
 .heading { padding: 1.8rem 0 .7rem; flex-wrap: wrap; }
 p, .list-head span, dt { color: var(--muted); }
 main { padding-bottom: 3rem; }
-input, select, button {
+input, select, button, textarea {
   border-radius: 8px;
   padding: .62rem .72rem;
   font: 400 .92rem/1.4 system-ui, sans-serif;
@@ -46,7 +46,8 @@ button:disabled { cursor: wait; opacity: .65; }
 .secondary:hover { background: var(--mint); }
 :focus-visible { outline: 3px solid #165ab3; outline-offset: 2px; }
 label { min-width: 0; font-size: .83rem; font-weight: 650; }
-input, select { display: block; min-width: 0; width: 100%; margin-top: .35rem; }
+input, select, textarea { display: block; min-width: 0; width: 100%; margin-top: .35rem; }
+textarea { resize: vertical; }
 nav { border-bottom: 1px solid var(--line); gap: 1.7rem; }
 nav a { text-decoration: none; padding: .75rem 0; font-size: .94rem; color: var(--muted); border-bottom: 3px solid transparent; }
 nav a[aria-current], nav a:hover { color: var(--green); border-color: var(--green); }
@@ -99,6 +100,13 @@ nav a[aria-current], nav a:hover { color: var(--green); border-color: var(--gree
 .assigned, .verified { background: var(--mint); color: #005847; }
 .submitted { background: #e6effc; color: #244f8b; }
 .in_progress { background: #eeeaff; color: #56428a; }
+.resolved, .closed { background: var(--mint); color: #005847; }
+.rejected { background: #fbece7; color: #9c351b; }
+.reminder { background: #fff3dd; color: #784400; padding: .7rem; border-radius: 8px; margin-bottom: 1rem; }
+.history ol { margin: 1rem 0 0 .4rem; padding: 0; border-left: 2px solid var(--line); list-style: none; }
+.history li { position: relative; padding: 0 0 1rem 1rem; }
+.history li::before { content: ""; position: absolute; top: .35rem; left: -6px; width: 10px; height: 10px; background: var(--green); border-radius: 50%; }
+.history time { display: block; color: var(--muted); font-size: .8rem; }
 .critical, .high, .late, [role=alert] { color: #ab301d; font-weight: 650; }
 .pages { justify-content: center; font-size: .9rem; border-top: 1px solid var(--line); }
 .job, .empty, .login { padding: 1.4rem; }
@@ -133,7 +141,7 @@ main form[method=post] { display: grid; gap: .9rem; margin-top: 1rem; }
   .row { grid-template-columns: 1fr; }
   .state { display: flex; align-items: center; gap: .8rem; }
   .state .tag { margin: 0; }
-  input, select { font-size: 1rem; }
+  input, select, textarea { font-size: 1rem; }
   .job-head, dl { gap: .5rem; }
   .job-head { flex-wrap: wrap; }
   .job, .login { padding: 1rem; }

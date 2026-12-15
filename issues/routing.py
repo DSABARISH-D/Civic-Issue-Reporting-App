@@ -1,3 +1,5 @@
+from contextlib import ExitStack
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -22,19 +24,11 @@ class Conflict(APIException):
 
 class TicketChange(InputSerializer):
     version = serializers.IntegerField(min_value=1)
+    roles = (User.Role.ADMIN,)
+    public_note = ""
 
-
-class StartReview(TicketChange):
-    status = serializers.ChoiceField(choices=Status.choices)
-
-    def apply(self, issue, actor):
-        if (
-            issue.status != Status.SUBMITTED
-            or self.validated_data["status"] != Status.UNDER_REVIEW
-        ):
-            raise Conflict("Only a submitted ticket can enter review here.")
-        issue.status = Status.UNDER_REVIEW
-        return {"review_started": issue.pk}
+    def lock_ticket(self, reports, pk):
+        return get_object_or_404(reports, pk=pk)
 
 
 class Route(TicketChange):
@@ -60,6 +54,7 @@ class Route(TicketChange):
 
 
 class Verify(TicketChange):
+    roles = (User.Role.ADMIN, User.Role.OFFICER)
     note = ReportText(max_length=500, required=False)
 
     def apply(self, issue, actor):
@@ -71,6 +66,7 @@ class Verify(TicketChange):
 
 
 class Assign(TicketChange):
+    roles = (User.Role.ADMIN, User.Role.OFFICER)
     department_id = serializers.UUIDField()
     worker_id = serializers.UUIDField()
     reason = ReportText(max_length=500, required=False)
@@ -93,7 +89,7 @@ class Assign(TicketChange):
             raise Conflict("This job has no current assignment.")
 
         worker = (
-            User.objects.select_for_update()
+            User.objects.select_for_update(no_key=True)
             .filter(
                 pk=self.validated_data["worker_id"],
                 department=team,
@@ -144,16 +140,21 @@ def active_team(pk):
     return team
 
 
-@transaction.atomic
 def change_ticket(*, pk, user, form, request_id):
-    # Refresh the actor and the ticket under lock before checking the version.
-    actor = User.objects.select_for_update().get(pk=user.pk)
-    if not actor.is_active or actor.role not in (User.Role.ADMIN, User.Role.OFFICER):
-        raise PermissionDenied()
-    if actor.role == User.Role.OFFICER and not isinstance(form, (Verify, Assign)):
+    with ExitStack() as cleanup:
+        with transaction.atomic(durable=True):
+            issue = apply_change(pk, user, form, request_id, cleanup)
+        cleanup.pop_all()
+    return issue
+
+
+def apply_change(pk, user, form, request_id, cleanup):
+    # Recheck the current role and scope after acquiring the locks.
+    actor = User.objects.select_for_update(no_key=True).get(pk=user.pk)
+    if not actor.is_active or actor.role not in form.roles:
         raise PermissionDenied()
     reports = Issue.objects.visible_to(actor).select_for_update(of=("self",))
-    issue = get_object_or_404(reports, pk=pk)
+    issue = form.lock_ticket(reports, pk)
     data = form.validated_data
     if data["version"] != issue.version:
         raise Conflict()
@@ -167,6 +168,8 @@ def change_ticket(*, pk, user, form, request_id):
             "status",
             "priority",
             "due_at",
+            "duplicate_of",
+            "resolved_at",
             "version",
             "updated_at",
         ]
@@ -188,7 +191,10 @@ def change_ticket(*, pk, user, form, request_id):
             version=issue.version,
             previous_status=previous,
             status=issue.status,
+            public_note=form.public_note,
         )
+        if issue.status == Status.RESOLVED:
+            form.save_evidence(event, cleanup)
         Notification.objects.create(
             event=event,
             recipient_id=issue.reported_by_id,

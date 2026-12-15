@@ -15,7 +15,7 @@ from django.views.decorators.cache import never_cache
 from rest_framework.exceptions import ParseError, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import JSONParser, MultiPartParser
-from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -23,7 +23,7 @@ from accounts.models import User
 from config.errors import NotReady
 from departments.models import Category
 
-from .models import Issue
+from .models import Issue, ResolutionEvidence
 from .photos import PhotoUnavailable, UploadTooLarge
 from .queue import QueueAccess, QueueItem, filtered_queue
 from .serializers import HistoryEntry, ReportDetail, ReportInput, ReportSummary, receipt
@@ -70,21 +70,7 @@ class PrivateView(APIView):
         return get_object_or_404(self.reports(), pk=pk)
 
 
-class ReportCollection(PrivateView):
-    parser_classes = (JSONParser, MultiPartParser)
-
-    def get_permissions(self):
-        if self.request.method in ("GET", "HEAD"):
-            return [QueueAccess()]
-        return super().get_permissions()
-
-    def get(self, request):
-        reports, _ = filtered_queue(request.user, request.query_params.dict())
-        pages = ReportPages()
-        page = pages.paginate_queryset(reports, request)
-        items = QueueItem(page, many=True, context={"user": request.user})
-        return pages.get_paginated_response(items.data)
-
+class UploadLimits:
     def initial(self, request, *args, **kwargs):
         # Check the body size before session authentication parses multipart data.
         try:
@@ -101,6 +87,22 @@ class ReportCollection(PrivateView):
         elif isinstance(exc, (RequestDataTooBig, TooManyFieldsSent, TooManyFilesSent)):
             exc = UploadTooLarge()
         return super().handle_exception(exc)
+
+
+class ReportCollection(UploadLimits, PrivateView):
+    parser_classes = (JSONParser, MultiPartParser)
+
+    def get_permissions(self):
+        if self.request.method in ("GET", "HEAD"):
+            return [QueueAccess()]
+        return super().get_permissions()
+
+    def get(self, request):
+        reports, _ = filtered_queue(request.user, request.query_params.dict())
+        pages = ReportPages()
+        page = pages.paginate_queryset(reports, request)
+        items = QueueItem(page, many=True, context={"user": request.user})
+        return pages.get_paginated_response(items.data)
 
     def post(self, request):
         try:
@@ -143,7 +145,9 @@ class ReportHistory(PrivateView):
     def get(self, request, pk):
         issue = self.get_report(pk)
         pages = ReportPages()
-        page = pages.paginate_queryset(issue.history.all(), request)
+        page = pages.paginate_queryset(
+            issue.history.prefetch_related("evidence"), request
+        )
         return pages.get_paginated_response(HistoryEntry(page, many=True).data)
 
 
@@ -157,12 +161,26 @@ class ReportPhoto(PrivateView):
     def get(self, request, pk, position):
         issue = self.get_report(pk)
         photo = get_object_or_404(issue.images, position=position)
+        return self.serve(photo.object_key, position, photo.content_type)
+
+    def serve(self, key, position, content_type):
         try:
-            stream = default_storage.open(photo.object_key, "rb")
+            stream = default_storage.open(key, "rb")
         except FileNotFoundError as exc:
             raise Http404 from exc
         except OSError as exc:
             raise PhotoUnavailable() from exc
         return FileResponse(
-            stream, content_type=photo.content_type, filename=f"photo-{position}.jpg"
+            stream, content_type=content_type, filename=f"photo-{position}.jpg"
         )
+
+
+class EvidencePhoto(ReportPhoto):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, pk, evidence_id):
+        issue = self.get_report(pk)
+        photo = get_object_or_404(
+            ResolutionEvidence, event__issue=issue, pk=evidence_id
+        )
+        return self.serve(photo.object_key, photo.pk, "image/jpeg")

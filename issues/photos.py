@@ -80,14 +80,19 @@ def delete_photo(key):
         logger.error("Could not remove an uncommitted report photo.")
 
 
-def save_photo(issue, photo, position, cleanup):
-    key = f"reports/{uuid4().hex}.jpg"
+def store_photo(photo, folder, cleanup):
+    key = f"{folder}/{uuid4().hex}.jpg"
     try:
         key = default_storage.save(key, ContentFile(photo.data))
     except OSError as exc:
         delete_photo(key)
         raise PhotoUnavailable() from exc
     cleanup.callback(delete_photo, key)
+    return key
+
+
+def save_photo(issue, photo, position, cleanup):
+    key = store_photo(photo, "reports", cleanup)
     IssueImage.objects.create(
         issue=issue,
         object_key=key,

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.db import InterfaceError, OperationalError
 from django.shortcuts import get_object_or_404, render
@@ -6,7 +7,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 from rest_framework.exceptions import ValidationError
-from rest_framework.parsers import JSONParser
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -23,8 +24,10 @@ from .queue import (
     queue_items,
     suggested_department,
 )
+from .repairs import ChangeStatus, RateRepair, Reopen, Resolve
 from .routing import change_ticket
-from .views import ReportPhoto
+from .serializers import HistoryEntry
+from .views import IsCitizen, ReportPhoto, UploadLimits
 
 
 def worker_name(worker):
@@ -86,12 +89,23 @@ class StaffDetail(StaffView):
                 "longitude": ticket.location.x,
                 "images": photo_urls(ticket),
                 "workers": worker_options(request.user, ticket),
+                "resolved_at": ticket.resolved_at,
+                "history": HistoryEntry(
+                    ticket.history.prefetch_related("evidence"), many=True
+                ).data,
             }
         )
 
 
 class TicketAction(StaffView):
     form_class = None
+
+    def get_permissions(self):
+        if self.form_class is RateRepair:
+            return [IsCitizen()]
+        if self.form_class in (ChangeStatus, Reopen):
+            return [(QueueAccess | IsCitizen)()]
+        return super().get_permissions()
 
     def post(self, request, pk):
         form = self.form_class(data=request.data)
@@ -102,6 +116,11 @@ class TicketAction(StaffView):
         return Response(
             {"id": issue.pk, "status": issue.status, "version": issue.version}
         )
+
+
+class ResolveTicket(UploadLimits, TicketAction):
+    parser_classes = (MultiPartParser,)
+    form_class = Resolve
 
 
 @never_cache
@@ -154,6 +173,8 @@ def queue_page(request):
                 User.objects.get(pk=ticket.assigned_to)
             )
         context.update(
+            events=ticket.history.prefetch_related("evidence").order_by("-version"),
+            admin_closure=admin and settings.ALLOW_ADMIN_CLOSURE,
             images=photo_urls(ticket),
             workers=worker_options(user, ticket),
             suggestion=suggested_department(ticket) if admin else None,

@@ -37,3 +37,17 @@ class Notification(models.Model):
                 name="known_delivery_options",
             ),
         )
+
+
+class OverdueReminder(models.Model):
+    issue = models.ForeignKey("issues.Issue", on_delete=models.CASCADE)
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    due_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=["issue", "recipient", "due_at"], name="one_deadline_reminder"
+            ),
+        )

@@ -1,10 +1,11 @@
-from django.db.models import Case, OuterRef, Q, Subquery, When
+from django.db.models import Case, Exists, OuterRef, Q, Subquery, When
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.permissions import BasePermission
 
 from accounts.models import User
 from config.serializers import InputSerializer
+from notifications.models import OverdueReminder
 
 from .models import OPEN_STATUSES, Assignment, Issue, Priority, Status
 from .serializers import ReportSummary
@@ -49,6 +50,9 @@ def suggested_department(issue):
 
 def queue_items(user):
     now = timezone.now()
+    reminders = OverdueReminder.objects.filter(
+        issue_id=OuterRef("pk"), recipient_id=user.pk, due_at=OuterRef("due_at")
+    )
     current = Assignment.objects.filter(
         issue_id=OuterRef("pk"),
         department_id=OuterRef("department_id"),
@@ -61,6 +65,7 @@ def queue_items(user):
         .annotate(
             assigned_to=Subquery(current.values("worker_id")[:1]),
             overdue=Q(status__in=OPEN_STATUSES, due_at__isnull=False, due_at__lt=now),
+            reminded=Q(overdue=True) & Exists(reminders),
         )
         .alias(
             urgency=Case(
@@ -102,6 +107,7 @@ class QueueItem(ReportSummary):
     department_id = serializers.UUIDField(allow_null=True)
     assigned_to = serializers.UUIDField(allow_null=True)
     overdue = serializers.BooleanField()
+    reminded = serializers.BooleanField()
     suggested_department_id = serializers.SerializerMethodField()
 
     class Meta(ReportSummary.Meta):
@@ -112,6 +118,7 @@ class QueueItem(ReportSummary):
             "department_id",
             "assigned_to",
             "overdue",
+            "reminded",
             "due_at",
             "suggested_department_id",
         )

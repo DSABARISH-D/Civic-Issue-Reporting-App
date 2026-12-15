@@ -24,7 +24,8 @@ async function submit(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector("button");
-  const data = Object.fromEntries(new FormData(form));
+  const fields = new FormData(form);
+  const data = Object.fromEntries(fields);
   if (!form.hasAttribute("data-session")) data.version = Number(workspace.dataset.version);
   if (data.note === "") delete data.note;
   if ("due_at" in data) {
@@ -33,11 +34,29 @@ async function submit(event) {
   }
   button.disabled = true;
   try {
+    if (form.dataset.lookup) {
+      const params = new URLSearchParams({ticket_number: data.original_ticket.trim().toUpperCase()});
+      const lookup = await fetch(form.dataset.lookup + "?" + params, {mode: "same-origin"});
+      if (!lookup.ok) return showError(form, "Could not look up the original. Refresh and retry.");
+      const original = (await lookup.json()).results[0];
+      if (!original) return showError(form, "Check the original ticket number.");
+      data.original_id = original.id;
+      delete data.original_ticket;
+    }
+    const headers = {"X-CSRFToken": csrf};
+    let body;
+    if (form.enctype === "multipart/form-data") {
+      fields.set("version", data.version);
+      body = fields;
+    } else {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(data);
+    }
     const response = await fetch(form.action, {
       method: "POST",
       mode: "same-origin",
-      headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
-      body: JSON.stringify(data),
+      headers,
+      body,
     });
     if (!response.ok) {
       const error = await response.json();

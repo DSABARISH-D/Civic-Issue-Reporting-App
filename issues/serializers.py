@@ -39,7 +39,19 @@ class NearbyInput(Coordinates):
     page_size = serializers.IntegerField(min_value=1, max_value=100, required=False)
 
 
-class ReportInput(Coordinates):
+class PhotoInput(InputSerializer):
+    def to_internal_value(self, data):
+        if hasattr(data, "lists"):
+            for name, values in data.lists():
+                if name != "images" and len(values) > 1:
+                    raise serializers.ValidationError({name: "Supply one value."})
+        return super().to_internal_value(data)
+
+    def validate_images(self, uploads):
+        return [prepare_photo(upload) for upload in uploads]
+
+
+class ReportInput(Coordinates, PhotoInput):
     category = serializers.SlugField(max_length=50)
     title = ReportText(max_length=120)
     description = ReportText(max_length=2000)
@@ -49,21 +61,11 @@ class ReportInput(Coordinates):
         child=serializers.FileField(), max_length=3, required=False
     )
 
-    def to_internal_value(self, data):
-        if hasattr(data, "lists"):
-            for name, values in data.lists():
-                if name != "images" and len(values) > 1:
-                    raise serializers.ValidationError({name: "Supply one value."})
-        return super().to_internal_value(data)
-
     def validate_category(self, slug):
         try:
             return Category.objects.get(slug=slug)
         except Category.DoesNotExist as exc:
             raise serializers.ValidationError("Choose a listed category.") from exc
-
-    def validate_images(self, uploads):
-        return [prepare_photo(upload) for upload in uploads]
 
 
 def receipt(issue):
@@ -98,6 +100,10 @@ class ReportSummary(serializers.ModelSerializer):
 
 
 class ReportDetail(ReportSummary):
+    original_status = serializers.CharField(
+        source="duplicate_of.status", allow_null=True
+    )
+    feedback = serializers.SerializerMethodField()
     ward = serializers.CharField(source="ward.name", allow_null=True, read_only=True)
     longitude = serializers.FloatField(source="location.x")
     latitude = serializers.FloatField(source="location.y")
@@ -111,8 +117,16 @@ class ReportDetail(ReportSummary):
             "longitude",
             "accuracy_m",
             "ward",
+            "resolved_at",
+            "original_status",
+            "feedback",
             "images",
         )
+
+    def get_feedback(self, issue):
+        if hasattr(issue, "feedback"):
+            return {"rating": issue.feedback.rating, "comment": issue.feedback.comment}
+        return None
 
     def get_images(self, issue):
         return [
@@ -125,3 +139,12 @@ class HistoryEntry(serializers.ModelSerializer):
     class Meta:
         model = StatusHistory
         fields = ("version", "previous_status", "status", "public_note", "created_at")
+
+    def to_representation(self, event):
+        data = super().to_representation(event)
+        if event.status == Status.RESOLVED:
+            data["evidence"] = [
+                reverse("ticket-evidence", args=[event.issue_id, photo.pk])
+                for photo in event.evidence.all()
+            ]
+        return data

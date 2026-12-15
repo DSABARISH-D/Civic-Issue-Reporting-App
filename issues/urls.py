@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import map_views, routing, staff_views, views
+from . import map_views, repairs, routing, staff_views, views
 
 urlpatterns = [
     path("categories/", views.Categories.as_view(), name="categories"),
@@ -14,6 +14,16 @@ urlpatterns = [
         "queue/<uuid:pk>/images/<int:position>/",
         staff_views.StaffPhoto.as_view(),
         name="staff-photo",
+    ),
+    path(
+        "issues/<uuid:pk>/resolve/",
+        staff_views.ResolveTicket.as_view(),
+        name="ticket-resolve",
+    ),
+    path(
+        "issues/<uuid:pk>/evidence/<int:evidence_id>/",
+        views.EvidencePhoto.as_view(),
+        name="ticket-evidence",
     ),
     path("issues/<uuid:pk>/", views.TrackReport.as_view(), name="report-detail"),
     path(
@@ -29,7 +39,10 @@ urlpatterns = [
 ]
 
 for action, form in (
-    ("status", routing.StartReview),
+    ("status", repairs.ChangeStatus),
+    ("reopen", repairs.Reopen),
+    ("duplicate", repairs.Duplicate),
+    ("feedback", repairs.RateRepair),
     ("route", routing.Route),
     ("verify", routing.Verify),
     ("assign", routing.Assign),

@@ -51,7 +51,9 @@ The status codes below are the values used in the [API](api-design.md). Reopenin
 | `resolved` | `under_review` | Reporter or administrator disputes the fix with a reason. End the old assignment and keep its evidence. |
 | `closed` | `under_review` | Reporter or administrator gives a reason to reopen. Keep all previous closure and repair events. |
 
-Changing a route, reassigning an active job or escalating an overdue report records an audit event. It does not silently advance the repair status. A replaced worker loses access immediately. Overdue reminders go to the responsible team or, if unassigned, to municipal review.
+Changing a route, reassigning an active job or flagging an overdue report records an audit event and leaves the status unchanged. A replaced worker loses access immediately. The [reminder command](local-setup.md#8-try-the-staff-queue) flags overdue work for the assigned worker and department officers. If the assignment is missing or inactive, municipal administrators see the reminder.
+
+The reporter can [confirm a fix and rate it](api-design.md#repairs-and-feedback) once per ticket. If the problem returns, reopening keeps the old photos, notes and any feedback. Only the reporter can close a repair by default.
 
 ## Screen layouts
 

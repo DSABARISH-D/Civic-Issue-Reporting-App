@@ -66,6 +66,8 @@ erDiagram
     ISSUE ||--o{ AI_ANALYSIS : informs
     STATUS_HISTORY ||--o{ NOTIFICATION : triggers
     USER ||--o{ NOTIFICATION : receives
+    ISSUE ||--o{ OVERDUE_REMINDER : needs
+    USER ||--o{ OVERDUE_REMINDER : receives
     USER |o--o{ AUDIT_LOG : acts
     ISSUE |o--o{ AUDIT_LOG : concerns
 ```
@@ -77,6 +79,7 @@ erDiagram
 | Feedback | Unique issue, reporter, rating from 1 to 5, optional comment and time. Only after closure. |
 | AIAnalysis | Issue, task, model version, suggestion, optional confidence, review decision and time. Never replace the reporter's input. |
 | Notification | Event, recipient, channel, delivery state, read time and attempts. Unique per event, recipient and channel. |
+| OverdueReminder | Issue, recipient, deadline and creation time. One reminder per issue, recipient and deadline. Only the current overdue deadline appears in the queue. |
 | AuditLog | Optional actor and issue, action, target ID, reason, request ID and time. Append only. Use a system actor for scheduled actions. |
 
 ## Database rules and application checks
@@ -84,7 +87,8 @@ erDiagram
 - Each reporter can use a submission key once. The [submission service](../issues/submission.py) hashes the normalised fields and original file checksums in upload order. A matching retry returns the same receipt. A changed draft with the same key returns 409. The history table allows one row per issue and version.
 - Only one assignment per issue can have an empty end time. At assignment time a trigger checks that the worker is active and belongs to the active department handling the issue. End the previous assignment and create its replacement in one transaction.
 - [Staff changes](../issues/routing.py) lock the actor and the scoped ticket, check its version and commit the update and audit entries together. A route and a deadline change share a request ID. Assignment audit entries point to the assignment row. Each status change adds a public history event and one pending in-app notification. Internal changes also increment the ticket version, so public history versions can have gaps.
-- A duplicate can link only to an open original. A trigger rejects chains and cycles. Existing links survive closure of the original. The workflow should lock both tickets in a consistent order and keep the other reporter's details private.
+- A duplicate can link only to an open original. The [repair workflow](../issues/repairs.py) locks both tickets in UUID order. A trigger rejects chains and cycles. Existing links survive closure of the original.
+- A repair saves the resolution event, evidence, timestamp, audit record and pending in-app update together. The event identifies who submitted the evidence. Each photo records the assigned worker. Failed writes remove the newly stored files. Closing or reopening ends the assignment.
 - [Database triggers](../issues/migrations/0004_check_issue_records.py) check that a vote comes from an active citizen on a public issue, feedback comes from the reporter after closure, and evidence belongs to a resolution event. The API must still check who is making each request.
 - GiST indexes cover issue points, landmarks and ward boundaries. [Ward matching](../issues/locations.py) uses `ST_Covers`. Only a single matching ward is stored. Unmatched points and overlaps need review.
 - The [private distance query](../issues/models.py) uses PostGIS geography distances in metres. The [public search](../issues/locations.py) first limits approved candidates to the radius plus 200 m. This covers the maximum displacement from snapping to a 0.002° grid. The final radius check, grouping and ordering use the grid points. Separate indexes support the reporter list, department queue and open deadlines.

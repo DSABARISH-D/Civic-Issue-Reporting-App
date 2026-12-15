@@ -17,6 +17,49 @@
     <dt>Priority</dt><dd class="{{ ticket.priority }}">{{ ticket.get_priority_display }}</dd>
     <dt>Due</dt><dd>{% if ticket.overdue %}<span class="late">Overdue · </span>{% endif %}{{ ticket.due_at|date:"d M Y, H:i"|default:"No deadline" }}{% if ticket.due_at %} IST{% endif %}</dd>
   </dl>
+  {% if ticket.reminded %}
+    <p class="reminder" role="status">Overdue reminder · This ticket needs attention.</p>
+  {% endif %}
+  {% if ticket.status == "assigned" %}
+    <form method="post" action="{% url 'ticket-status' ticket.pk %}">
+      <input type="hidden" name="status" value="in_progress">
+      <button>Start work</button>
+    </form>
+  {% elif ticket.status == "in_progress" %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'ticket-resolve' ticket.pk %}">
+      <label>Repair note for the resident
+        <textarea name="repair_note" rows="3" maxlength="2000" required></textarea>
+      </label>
+      <label>After photos
+        <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="limits">
+      </label>
+      <small id="limits">Add 1–3 still JPEG, PNG or WebP photos. Each can be up to 5 MiB and 16 megapixels.</small>
+      <button>Submit repair</button>
+    </form>
+  {% elif ticket.status == "resolved" %}
+    <p>Waiting for the resident to confirm the repair.</p>
+    {% if admin_closure %}
+      <details>
+        <summary>Close after inspection</summary>
+        <form method="post" action="{% url 'ticket-status' ticket.pk %}">
+          <input type="hidden" name="status" value="closed">
+          <label>Closure reason for the resident<input name="reason" maxlength="500" required></label>
+          <button>Close ticket</button>
+        </form>
+      </details>
+    {% endif %}
+  {% elif ticket.status == "duplicate" %}
+    <p>Matching report · {{ ticket.duplicate_of.get_status_display }}</p>
+  {% endif %}
+  {% if admin and ticket.status == "resolved" or admin and ticket.status == "closed" %}
+    <details>
+      <summary>Reopen repair</summary>
+      <form method="post" action="{% url 'ticket-reopen' ticket.pk %}">
+        <label>Reopening reason for the resident<input name="reason" maxlength="500" required></label>
+        <button>Return to review</button>
+      </form>
+    </details>
+  {% endif %}
   {% if admin and ticket.status == "submitted" %}
     <form method="post" action="{% url 'ticket-status' ticket.pk %}">
       <input type="hidden" name="status" value="under_review">
@@ -49,7 +92,7 @@
       <button>Verify report</button>
     </form>
   {% endif %}
-  {% if not worker and ticket.status == "verified" or admin and ticket.assigned_to %}
+  {% if not worker and ticket.status == "verified" or admin and ticket.assigned_to and ticket.status != "resolved" %}
     <details {% if not ticket.assigned_to %}open{% endif %}>
       <summary>{% if ticket.assigned_to %}Reassign worker{% else %}Assign worker{% endif %}</summary>
       {% if workers %}
@@ -82,4 +125,37 @@
       </form>
     </details>
   {% endif %}
+  {% if admin and ticket.status == "under_review" %}
+    <details>
+      <summary>Link a duplicate</summary>
+      <form method="post" action="{% url 'ticket-duplicate' ticket.pk %}" data-lookup="{% url 'submit-report' %}">
+        <label>Original ticket number<input name="original_ticket" maxlength="28" required></label>
+        <label>Internal reason for linking<input name="reason" maxlength="500" required></label>
+        <button>Mark as duplicate</button>
+      </form>
+    </details>
+    <details>
+      <summary>Reject report</summary>
+      <form method="post" action="{% url 'ticket-status' ticket.pk %}">
+        <input type="hidden" name="status" value="rejected">
+        <label>Rejection reason for the resident<input name="reason" maxlength="500" required></label>
+        <button class="secondary">Confirm rejection</button>
+      </form>
+    </details>
+  {% endif %}
+  <details class="history" {% if ticket.resolved_at or ticket.status == "rejected" or ticket.status == "duplicate" %}open{% endif %}>
+    <summary>Ticket history</summary>
+    <ol>
+      {% for event in events %}
+        <li>
+          <strong>{{ event.get_status_display }}</strong>
+          <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d M Y, H:i" }} IST</time>
+          {% if event.public_note %}<p>{{ event.public_note }}</p>{% endif %}
+          {% for photo in event.evidence.all %}
+            <a class="photo" href="{% url 'ticket-evidence' ticket.pk photo.pk %}" target="_blank" rel="noopener">After photo {{ forloop.counter }}</a>
+          {% endfor %}
+        </li>
+      {% endfor %}
+    </ol>
+  </details>
 </section>

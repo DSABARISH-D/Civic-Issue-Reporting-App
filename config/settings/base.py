@@ -65,6 +65,7 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+ALLOW_ADMIN_CLOSURE = False
 PASSWORD_RESET_TIMEOUT = 30 * 60
 SIGNUP_TIMEOUT = 60 * 60
 CSRF_FAILURE_VIEW = "config.errors.csrf_failure"

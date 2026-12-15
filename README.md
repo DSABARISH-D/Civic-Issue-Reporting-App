@@ -22,13 +22,15 @@ To [try the map](docs/local-setup.md#7-try-the-map), run `python manage.py seed_
 
 ## Try the staff queue
 
-Follow the [local demo steps](docs/local-setup.md#8-try-the-staff-queue) to load a fictional Roads team, set local passwords and open [the repair queue](http://127.0.0.1:8000/queue/). Route an overdue report as a municipal administrator, verify and assign it as a department officer, then sign in as the worker to see the job.
+Follow the [local demo steps](docs/local-setup.md#8-try-the-staff-queue) to load a fictional Roads team, set local passwords and open [the repair queue](http://127.0.0.1:8000/queue/). Route an overdue report as a municipal administrator, verify and assign it as a department officer, then sign in as the worker to start work and submit a repair photo.
+
+The reporter can use the [repair API](docs/api-design.md#repairs-and-feedback) to check the photo, confirm the fix, rate it or ask for another visit. Each repair keeps its own note and photos in the ticket history.
 
 ## Try the design
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1–7 of the [roadmap](ROADMAP.md) are complete. The reporting API, map and staff queue run locally. Day 8 adds repair progress, evidence, reopening and feedback.
+**Progress** · Days 1–8 of the [roadmap](ROADMAP.md) are complete. The reporting and repair APIs, map and staff queue run locally. Day 9 connects the citizen website in English and Tamil.
 
 ## Design notes
 
