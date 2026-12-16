@@ -1,0 +1,25 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ t.notifications }} · CivicConnect{% endblock %}
+{% block content %}
+  <header class="page-head"><span class="eyebrow">{{ t.notifications }}</span><h1>{% if lang == "ta" %}உங்கள் புகார் புதுப்பிப்புகள்{% else %}Your report updates{% endif %}</h1></header>
+  <div class="update-list">
+    {% for row in updates %}{% with update=row.update %}
+      <article class="card update {% if not update.read_at %}unread{% endif %}" data-notification="{{ update.pk }}">
+        <div>
+          <span class="ticket">{{ update.event.issue.ticket_number }}</span>
+          <h2>{{ row.status_name }}</h2>
+          {% if update.event.public_note %}<p>{{ update.event.public_note }}</p>{% endif %}
+          <time datetime="{{ update.event.created_at|date:'c' }}">{{ update.event.created_at|date:"d M Y, H:i" }} IST</time>
+        </div>
+        <div class="actions">
+          <a class="button outline" href="{% url 'report-page-detail' update.event.issue.pk %}?lang={{ lang }}">{% if lang == "ta" %}புகாரைக் காண்க{% else %}View report{% endif %}</a>
+          {% if not update.read_at %}<button class="link mark-read">{% if lang == "ta" %}படித்ததாகக் குறிக்கவும்{% else %}Mark read{% endif %}</button>{% endif %}
+        </div>
+      </article>
+    {% endwith %}{% empty %}
+      {% if unavailable %}<p class="alert">{{ t.unavailable }}</p>{% else %}
+      <section class="empty"><h2>{% if lang == "ta" %}புதிய புதுப்பிப்புகள் இல்லை{% else %}No updates yet{% endif %}</h2><p>{% if lang == "ta" %}உங்கள் புகாரின் நிலை மாறும்போது இங்கே காண்பிக்கப்படும்.{% else %}Status changes for your reports will appear here.{% endif %}</p></section>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endblock %}

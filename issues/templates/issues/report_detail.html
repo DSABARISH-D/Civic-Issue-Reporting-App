@@ -1,0 +1,58 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ issue.ticket_number }} · CivicConnect{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'reports-page' %}?lang={{ lang }}">← {{ t.reports }}</a>
+  <header class="page-head detail-head">
+    <div><span class="ticket">{{ issue.ticket_number }}</span><h1>{{ issue.title }}</h1></div>
+    <span class="tag large {{ issue.status }}">{{ status_name }}</span>
+  </header>
+  <div class="detail-layout" data-issue="{{ issue.pk }}" data-version="{{ issue.version }}">
+    <section class="panel">
+      <h2>{% if lang == "ta" %}புகார் விவரங்கள்{% else %}Report details{% endif %}</h2>
+      <p>{{ issue.description }}</p>
+      <dl>
+        <dt>{% if lang == "ta" %}வகை{% else %}Category{% endif %}</dt><dd>{% if lang == "ta" %}{{ issue.category.name_ta }}{% else %}{{ issue.category.name_en }}{% endif %}</dd>
+        <dt>{% if lang == "ta" %}இடம்{% else %}Location{% endif %}</dt><dd>{{ issue.address|default:"—" }}<br>{{ issue.location.y|floatformat:"-6u" }}, {{ issue.location.x|floatformat:"-6u" }}</dd>
+        <dt>{% if lang == "ta" %}வார்டு{% else %}Ward{% endif %}</dt><dd>{{ issue.ward.name|default:"—" }}</dd>
+        <dt>{% if lang == "ta" %}முன்னுரிமை{% else %}Priority{% endif %}</dt><dd>{{ priority_name }}</dd>
+      </dl>
+      {% for image in issue.images.all %}<a class="photo" href="{% url 'report-photo' issue.pk image.position %}" target="_blank" rel="noopener">{% if lang == "ta" %}புகைப்படம்{% else %}Report photo{% endif %} {{ forloop.counter }}</a>{% endfor %}
+      {% if issue.status == "duplicate" %}<p class="notice">{% if lang == "ta" %}இதே பிரச்சினைக்கான முதல் புகார் தற்போது{% else %}The matching original is currently{% endif %} {{ original_status_name }}.</p>{% endif %}
+      {% if issue.status == "resolved" or issue.status == "closed" %}
+        <div class="decision">
+          {% if issue.status == "resolved" %}
+          <h3>{% if lang == "ta" %}பழுது சரியாகிவிட்டதா?{% else %}Is the repair complete?{% endif %}</h3>
+          <form method="post" data-action="status"><input type="hidden" name="status" value="closed"><button class="primary">{% if lang == "ta" %}சரியாகிவிட்டது{% else %}Confirm repair{% endif %}</button></form>
+          {% endif %}
+          <details><summary>{% if lang == "ta" %}இன்னும் சிக்கல் உள்ளது{% else %}The problem remains{% endif %}</summary>
+            <form method="post" data-action="reopen"><label>{% if lang == "ta" %}காரணம்{% else %}What still needs attention?{% endif %}<textarea name="reason" maxlength="500" required></textarea></label><button class="outline">{% if lang == "ta" %}மீண்டும் திறக்கவும்{% else %}Request another visit{% endif %}</button></form>
+          </details>
+        </div>
+      {% endif %}
+      {% if issue.status == "closed" and not issue.feedback %}
+        <form method="post" class="decision" data-action="feedback">
+          <h3>{% if lang == "ta" %}பழுது பணியை மதிப்பிடுங்கள்{% else %}Rate the repair{% endif %}</h3>
+          <label>{% if lang == "ta" %}மதிப்பீடு{% else %}Rating{% endif %}<select name="rating" required><option value="">—</option>{% for number in "12345" %}<option value="{{ number }}">{{ number }} / 5</option>{% endfor %}</select></label>
+          <label>{% if lang == "ta" %}கருத்து (விருப்பம்){% else %}Comment (optional){% endif %}<textarea name="comment" maxlength="1000"></textarea></label>
+          <button class="primary">{% if lang == "ta" %}மதிப்பீட்டைச் சேமிக்கவும்{% else %}Save rating{% endif %}</button>
+        </form>
+      {% elif issue.feedback %}
+        <p class="notice">{% if lang == "ta" %}உங்கள் மதிப்பீடு{% else %}Your rating{% endif %} · {{ issue.feedback.rating }}/5{% if issue.feedback.comment %}<br>{{ issue.feedback.comment }}{% endif %}</p>
+      {% endif %}
+    </section>
+    <section class="panel timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">{% if lang == "ta" %}காலவரிசை{% else %}Timeline{% endif %}</h2>
+      <ol>
+        {% for row in history reversed %}
+          <li>
+            <span class="dot"></span>
+            <div><strong>{{ row.status_name }}</strong><time datetime="{{ row.event.created_at|date:'c' }}">{{ row.event.created_at|date:"d M Y, H:i" }} IST</time>
+              {% if row.event.public_note %}<p>{{ row.event.public_note }}</p>{% endif %}
+              {% for evidence in row.event.evidence.all %}<a class="photo" href="{% url 'ticket-evidence' issue.pk evidence.pk %}" target="_blank" rel="noopener">{% if lang == "ta" %}பழுதுக்குப் பின் படம்{% else %}After photo{% endif %} {{ forloop.counter }}</a>{% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+{% endblock %}

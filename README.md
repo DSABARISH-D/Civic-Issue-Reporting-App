@@ -16,6 +16,10 @@ Try [registration and login](docs/local-setup.md#5-try-an-account) with a synthe
 
 A signed-in citizen can [file a report](docs/api-design.md#submit-a-report) with coordinates and up to three private photos. Reuse the same draft key to recover a lost receipt. The owner can [track the ticket](docs/api-design.md#reports-and-tracking) and view its photos and history.
 
+## Try the citizen website
+
+Run the server and open [CivicConnect locally](http://127.0.0.1:8000/). The responsive English and Tamil pages connect account access, map location selection, reporting, private tracking, in-app updates, repair confirmation, help and privacy guidance. Follow the [resident demo](docs/local-setup.md#9-try-the-citizen-website) with synthetic data.
+
 After migrating a local development database, run `python manage.py seed_demo` to add three private sample reports. Try the [50-metre search](docs/local-setup.md#4-load-demo-data-optional) to find the pothole and the nearby streetlight. You can repeat the command without duplicating tickets or resetting edits.
 
 To [try the map](docs/local-setup.md#7-try-the-map), run `python manage.py seed_demo --map` and open [the local map](http://127.0.0.1:8000/map/). Search a fictional street, drag the pin or type coordinates. GPS is optional. The map groups approved reports at approximate locations. New reports stay private and the server checks which ward covers the pin.
@@ -30,7 +34,7 @@ The reporter can use the [repair API](docs/api-design.md#repairs-and-feedback) t
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1–8 of the [roadmap](ROADMAP.md) are complete. The reporting and repair APIs, map and staff queue run locally. Day 9 connects the citizen website in English and Tamil.
+**Progress** · Days 1–9 of the [roadmap](ROADMAP.md) are complete. The bilingual citizen website, reporting and repair APIs, map and staff queue run locally. Day 10 adds optional category suggestions with a no-model path.
 
 ## Design notes
 

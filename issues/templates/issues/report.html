@@ -1,0 +1,55 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ t.report }} · CivicConnect{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <span class="eyebrow">{{ t.report }}</span>
+    <h1>{% if lang == "ta" %}என்ன பிரச்சினை?{% else %}What needs attention?{% endif %}</h1>
+    <p>{% if lang == "ta" %}அவசர ஆபத்துகளுக்கு இந்தப் படிவத்தைப் பயன்படுத்த வேண்டாம்.{% else %}Do not use this form for immediate danger or emergencies.{% endif %}</p>
+  </header>
+  {% if not categories %}<p class="alert">{{ t.unavailable }}</p>{% else %}
+  <form class="panel report-form" id="report-form" method="post" enctype="multipart/form-data">
+    <label>{% if lang == "ta" %}வகை{% else %}Category{% endif %}
+      <select name="category" required>
+        <option value="">{% if lang == "ta" %}தேர்ந்தெடுக்கவும்{% else %}Choose a category{% endif %}</option>
+        {% for category in categories %}<option value="{{ category.slug }}">{% if lang == "ta" %}{{ category.name_ta }}{% else %}{{ category.name_en }}{% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{% if lang == "ta" %}சுருக்கமான தலைப்பு{% else %}Short title{% endif %}<input name="title" maxlength="120" required></label>
+    <label>{% if lang == "ta" %}விவரங்கள்{% else %}Details{% endif %}<textarea name="description" rows="5" maxlength="2000" required></textarea></label>
+    <fieldset>
+      <legend>{% if lang == "ta" %}இடம்{% else %}Location{% endif %}</legend>
+      <p class="hint">{% if lang == "ta" %}வரைபடத்தில் இடத்தைத் தேர்ந்தெடுக்கலாம் அல்லது ஆயங்களை உள்ளிடலாம்.{% else %}Choose it on the map or enter coordinates manually.{% endif %}</p>
+      <button type="button" class="outline" id="choose-map" aria-haspopup="dialog">{% if lang == "ta" %}வரைபடத்தில் தேர்வு செய்க{% else %}Choose on map{% endif %}</button>
+      <div class="pair">
+        <label>{% if lang == "ta" %}அட்சரேகை{% else %}Latitude{% endif %}<input type="number" step="any" min="-90" max="90" name="latitude" required></label>
+        <label>{% if lang == "ta" %}தீர்க்கரேகை{% else %}Longitude{% endif %}<input type="number" step="any" min="-180" max="180" name="longitude" required></label>
+      </div>
+      <label>{% if lang == "ta" %}அருகிலுள்ள அடையாளம் (விருப்பம்){% else %}Nearby landmark (optional){% endif %}<input name="address" maxlength="500"></label>
+    </fieldset>
+    <label>{% if lang == "ta" %}புகைப்படங்கள் (விருப்பம்){% else %}Photos (optional){% endif %}
+      <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help">
+    </label>
+    <small id="photo-help">{% if lang == "ta" %}அதிகபட்சம் 3 படங்கள். ஒவ்வொன்றும் 5 MiB வரை.{% else %}Up to 3 JPEG, PNG or WebP images, 5 MiB each.{% endif %}</small>
+    <label class="check"><input type="checkbox" required> <span>{% if lang == "ta" %}இந்த விவரங்கள் மாதிரி நகராட்சிக்கு அனுப்பப்படும் என்பதை புரிந்துகொள்கிறேன்.{% else %}I understand these details are sent to this demo municipality.{% endif %}</span></label>
+    <button class="primary" aria-haspopup="dialog">{% if lang == "ta" %}புகாரைச் சரிபார்க்கவும்{% else %}Review report{% endif %}</button>
+  </form>
+  <dialog id="picker" aria-labelledby="choose-map">
+    <button class="link" type="button">{% if lang == "ta" %}வரைபடத்தை மூடவும்{% else %}Close map{% endif %}</button>
+    <iframe title="{% if lang == 'ta' %}வரைபடம்{% else %}Location map{% endif %}" data-src="{% url 'map' %}?lang={{ lang }}&amp;picker=1"></iframe>
+  </dialog>
+  <dialog id="preview" aria-labelledby="review-title">
+    <h2 id="review-title">{% if lang == "ta" %}புகாரைச் சரிபார்க்கவும்{% else %}Review your report{% endif %}</h2>
+    <strong id="summary-title"></strong>
+    <p id="summary-description"></p>
+    <dl>
+      <dt>{% if lang == "ta" %}வகை{% else %}Category{% endif %}</dt><dd id="summary-category"></dd>
+      <dt>{% if lang == "ta" %}இடம்{% else %}Location{% endif %}</dt><dd id="summary-location"></dd>
+      <dt>{% if lang == "ta" %}புகைப்படங்கள்{% else %}Photos{% endif %}</dt><dd id="summary-photos"></dd>
+    </dl>
+    <div class="actions">
+      <button class="outline" id="edit">{% if lang == "ta" %}திருத்தவும்{% else %}Edit report{% endif %}</button>
+      <button class="primary" id="submit">{% if lang == "ta" %}புகாரை அனுப்பவும்{% else %}Submit report{% endif %}</button>
+    </div>
+  </dialog>
+  {% endif %}
+{% endblock %}

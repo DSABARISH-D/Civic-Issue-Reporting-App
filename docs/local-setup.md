@@ -54,7 +54,7 @@ Open [the health endpoint](http://127.0.0.1:8000/api/v1/health/) or run the foll
 curl -i http://127.0.0.1:8000/api/v1/health/
 ```
 
-Expect HTTP 200 and `{"status":"ok"}`. The root URL has no page yet. Django creates the custom user table through `accounts/migrations/0001_initial.py` and uses PostGIS for the health query.
+Expect HTTP 200 and `{"status":"ok"}`. Open [the citizen website](http://127.0.0.1:8000/) in a browser. Django creates the custom user table through `accounts/migrations/0001_initial.py` and uses PostGIS for the health query.
 
 **Existing local PostgreSQL** · You can skip Compose if you have a dedicated development database with the PostGIS extension installed. Match the five `POSTGRES_*` settings to that database. Django's test runner creates a separate database and enables PostGIS there. Use a disposable local instance with permission to do both. Never grant these test privileges to a deployed app.
 
@@ -174,13 +174,31 @@ Open [the staff queue](http://127.0.0.1:8000/queue/) with Django running. Sign o
 3. As `roads-worker@example.test`, open the crossing in **My assignments** and choose **Start work**. Enter “Repainted the crossing” and attach a synthetic PNG, JPEG or WebP image. Choose **Submit repair**. Open **After photo 1** in **Ticket history**.
 4. To test a second visit, sign in as the administrator. Find the crossing under **All tickets**, select **Reopen repair**, give a reason and choose **Return to review**. The first photo stays in the history. Anu loses access until assigned again.
 
-To try confirmation instead of step 4, set a local password with `python manage.py changepassword citizen@example.test`. Sign in through the [account API](api-design.md#accounts-and-reference-data) as the demo reporter. Find the crossing in `GET /api/v1/issues/mine/` and use its ID and current version to [close and rate the repair](api-design.md#repairs-and-feedback). The citizen pages are planned for Day 9.
+To try confirmation instead of step 4, set a local password with `python manage.py changepassword citizen@example.test`. Sign in on the [citizen account page](http://127.0.0.1:8000/account/) as the demo reporter. Open **My reports**, select the crossing, then confirm and rate the repair.
 
 Repair photos use the same private storage root as report photos, under `media/repairs/` by default. To exercise two repair attempts, access checks and concurrent edits with temporary images, run `python -m pytest -q tests/test_repairs.py`.
 
 For a repeatable run without setting demo passwords, use the optional browser tests below. They generate temporary credentials in a test database. No staff invitation or external message is sent.
 
-## 9. Run the checks
+## 9. Try the citizen website
+
+Load all synthetic examples and set a local password for the resident. The password stays in your local database.
+
+```bash
+python manage.py seed_demo --map --queue
+python manage.py changepassword citizen@example.test
+```
+
+1. Open [the home page](http://127.0.0.1:8000/) and choose **Sign in**. Use `citizen@example.test` and the password you just set.
+2. Open **Report an issue**, then **Choose on map**. Search for `Station Road`, select the bus stand and choose **Report an issue here**. The private form receives the coordinates and landmark.
+3. Choose a category, add synthetic text and optionally attach up to three synthetic images. Choose **Review report**. Try **Edit report**, review again, then choose **Submit report**. Check the ticket, photo and first timeline entry. If the response is lost, retry in the same tab without editing or reloading. The form reuses its draft key.
+4. Open **My reports** and **Updates**. Mark an update read. Another citizen cannot open this ticket, photo or update.
+5. Choose **தமிழ்** and repeat at a phone-sized browser window. The preferred language can be saved under **Account**.
+6. Read **Help** and **Privacy**. The public map shows only approximate grouped samples. Precise locations, descriptions and photos remain behind session access checks.
+
+Registration and password recovery use the local mail setup from [step 5](#5-try-an-account). No external message is sent. The Day 12 milestone will add installability and offline drafts.
+
+## 10. Run the checks
 
 Run these with the database up and the virtual environment active.
 
@@ -193,12 +211,12 @@ ruff check .
 ruff format --check .
 ```
 
-The optional browser tests start a local server with a separate test database. They cover the map, GPS and lookup failures, staff sign-in, narrow layouts, routing, assignment, handover, stale edits, repair uploads, reopening, rejection and duplicate links.
+The optional browser tests start a local server with a separate test database. They cover the citizen report flow, keyboard access, a 320 px Tamil layout, map and GPS failures, staff routing, repairs and stale edits.
 
 ```bash
 python -m pip install playwright
 python -m playwright install chromium --only-shell
-python -m pytest -q tests/browser_map.py tests/browser_queue.py
+python -m pytest -q tests/browser_citizen.py tests/browser_map.py tests/browser_queue.py
 ```
 
 If you already have Chromium, skip the browser download and set `CHROMIUM_PATH` to its executable path.
@@ -222,7 +240,7 @@ The WSGI entry point defaults to `config.settings.production`. Management comman
 
 Run `python manage.py check --deploy --settings=config.settings.production` with those values before deployment. HTTPS redirects and secure cookies are enabled. The HSTS policy covers the current host only, so Django reports W005 and W021. Review subdomain coverage and preload with the domain owner before release.
 
-Run `python manage.py collectstatic --noinput --settings=config.settings.production` to prepare the map and queue assets. Serve only the collected `staticfiles/` directory at `/static/` on the same origin. Grant the static server read access to those assets. Keep private media separate. Exclude request bodies and query strings from proxy logs. The bundled map and directory are for the fictional town only.
+Run `python manage.py collectstatic --noinput --settings=config.settings.production` to prepare the citizen, map and queue assets. Serve only the collected `staticfiles/` directory at `/static/` on the same origin. Grant the static server read access to those assets. Keep private media separate. Exclude request bodies and query strings from proxy logs. The bundled map and directory are for the fictional town only.
 
 Rate limits use the server's `REMOTE_ADDR`. Configure the trusted HTTP server to supply the correct client address behind a proxy. The app ignores forwarded IP headers. Production mail stays in memory. External delivery needs approval and configuration before real users can receive codes.
 

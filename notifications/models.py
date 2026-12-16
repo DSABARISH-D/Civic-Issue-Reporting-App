@@ -39,6 +39,16 @@ class Notification(models.Model):
         )
 
 
+def resident_updates(user):
+    return (
+        Notification.objects.filter(
+            recipient=user, channel=Channel.IN_APP, event__issue__reported_by=user
+        )
+        .select_related("event__issue")
+        .order_by("-event__created_at", "-pk")
+    )
+
+
 class OverdueReminder(models.Model):
     issue = models.ForeignKey("issues.Issue", on_delete=models.CASCADE)
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)

@@ -1,0 +1,56 @@
+{% extends "issues/base.html" %}
+{% block title %}{% if lang == "ta" %}முகப்பு{% else %}Home{% endif %} · CivicConnect{% endblock %}
+{% block content %}
+  <section class="hero">
+    <div>
+      <span class="eyebrow">{% if lang == "ta" %}உங்கள் பகுதி. உங்கள் குரல்.{% else %}Your area. Your voice.{% endif %}</span>
+      <h1>{% if lang == "ta" %}நகரப் பிரச்சினையைப் புகாரளித்து அதன் முன்னேற்றத்தை அறியுங்கள்.{% else %}Report a local issue and follow the repair.{% endif %}</h1>
+      <p>{% if lang == "ta" %}புகைப்படம் மற்றும் இடத்தைச் சேர்த்து ஒரு புகாரை அனுப்புங்கள். நகராட்சி குழுவின் ஒவ்வொரு புதுப்பிப்பையும் ஒரே இடத்தில் பாருங்கள்.{% else %}Send a report with a photo and location. See every municipal update in one clear timeline.{% endif %}</p>
+      <div class="actions">
+        {% if request.user.is_authenticated and request.user.role == "citizen" %}
+          <a class="button primary" href="{% url 'report-page' %}?lang={{ lang }}">{{ t.report }}</a>
+          <a class="button outline" href="{% url 'reports-page' %}?lang={{ lang }}">{{ t.reports }}</a>
+        {% else %}
+          <a class="button primary" href="{% url 'account-page' %}?lang={{ lang }}">{{ t.sign_in }}</a>
+          <a class="button outline" href="{% url 'map' %}?lang={{ lang }}">{% if lang == "ta" %}வரைபடத்தைப் பாருங்கள்{% else %}View public map{% endif %}</a>
+        {% endif %}
+      </div>
+    </div>
+    <aside class="hero-card">
+      <strong>{% if lang == "ta" %}அவசர உதவி வேண்டுமா?{% else %}Need urgent help?{% endif %}</strong>
+      <p>{% if lang == "ta" %}இந்த மாதிரி சேவை அவசர சேவை அல்ல. உடனடி ஆபத்தில் உங்கள் உள்ளூர் அவசர சேவையைத் தொடர்பு கொள்ளுங்கள்.{% else %}This demo is not an emergency service. Contact your local emergency service for immediate danger.{% endif %}</p>
+    </aside>
+  </section>
+  {% if unavailable %}<p class="alert">{{ t.unavailable }}</p>{% endif %}
+  {% if recent %}
+    <section aria-labelledby="recent-title">
+      <div class="section-head">
+        <h2 id="recent-title">{% if lang == "ta" %}சமீபத்திய புகார்கள்{% else %}Recent reports{% endif %}</h2>
+        <a href="{% url 'reports-page' %}?lang={{ lang }}">{% if lang == "ta" %}அனைத்தையும் காண்க{% else %}View all{% endif %}</a>
+      </div>
+      <div class="card-grid">
+        {% for row in recent %}
+          <a class="card report-card" href="{% url 'report-page-detail' row.issue.pk %}?lang={{ lang }}">
+            <span class="ticket">{{ row.issue.ticket_number }}</span>
+            <strong>{{ row.issue.title }}</strong>
+            <span class="tag {{ row.issue.status }}">{{ row.status_name }}</span>
+            <small>{{ row.issue.updated_at|date:"d M Y, H:i" }} IST</small>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% elif request.user.is_authenticated and request.user.role == "citizen" and not unavailable %}
+    <section class="empty">
+      <h2>{% if lang == "ta" %}உங்கள் முதல் புகாரை அளிக்கவும்{% else %}Make your first report{% endif %}</h2>
+      <p>{% if lang == "ta" %}கேமரா அல்லது GPS இல்லாமலும் புகாரளிக்கலாம்.{% else %}You can report without a camera or GPS.{% endif %}</p>
+    </section>
+  {% endif %}
+  <section class="steps" aria-labelledby="steps-title">
+    <h2 id="steps-title">{% if lang == "ta" %}இது எப்படி வேலை செய்கிறது{% else %}How it works{% endif %}</h2>
+    <ol>
+      <li><b>1</b><span><strong>{% if lang == "ta" %}புகாரளிக்கவும்{% else %}Report{% endif %}</strong>{% if lang == "ta" %}இடம் மற்றும் விவரத்தைச் சேர்க்கவும்.{% else %}Add a location and clear details.{% endif %}</span></li>
+      <li><b>2</b><span><strong>{% if lang == "ta" %}கண்காணிக்கவும்{% else %}Track{% endif %}</strong>{% if lang == "ta" %}ஒவ்வொரு நிலை மாற்றத்தையும் பாருங்கள்.{% else %}See every status change.{% endif %}</span></li>
+      <li><b>3</b><span><strong>{% if lang == "ta" %}உறுதிப்படுத்தவும்{% else %}Confirm{% endif %}</strong>{% if lang == "ta" %}பழுது சரியாகியதா எனச் சொல்லுங்கள்.{% else %}Tell the team if the repair worked.{% endif %}</span></li>
+    </ol>
+  </section>
+{% endblock %}

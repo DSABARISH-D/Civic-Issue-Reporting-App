@@ -122,6 +122,22 @@ Public results omit ticket numbers, identifiers, free text, contacts, photos and
 
 Category, report and history lists use `count`, `next`, `previous` and `results`. Pass `page` and `page_size` to select a page. The default size is 20 and the maximum is 100. Personal reports appear newest first.
 
+## Citizen website and updates
+
+The responsive website uses the same session, CSRF checks and API services described above. These server-rendered pages remain useful before JavaScript loads, while JavaScript handles account writes, report submission, repair decisions and update read state.
+
+| Page | Purpose |
+| --- | --- |
+| `/` | Public introduction and a signed-in resident's three most recently updated reports |
+| `/account/` | Sign in, local registration and recovery requests, profile names, preferred English or Tamil language, and sign out |
+| `/report/` | Private report form with manual coordinates, a map picker and an editable review step |
+| `/reports/` and `/reports/{id}/` | Private report list, details, photos, repair evidence, timeline, confirmation, reopening and feedback |
+| `/notifications/` | Private in-app status updates and read controls |
+| `/map/` | Public, approximate synthetic report groups. In the form, the same-origin picker sends the selected pin to its parent in memory. The precise coordinates and address stay out of the URL. |
+| `/help/` and `/privacy/` | Emergency boundary, reporting help and plain-language data handling |
+
+`GET notifications/?unread=true` returns at most 100 in-app updates for the signed-in resident's own reports, newest first. Omit the filter to include read updates. Each item includes its ID, ticket number, issue ID, status, public note, event time and read time. `POST notifications/{id}/read/` records the first read time. Repeating the call preserves that time. Another user's update returns 404. Delivery jobs remain for Day 13.
+
 ### Planned report routes
 
 | Method | Path | Use |
@@ -176,7 +192,6 @@ Run [the local reminder command](local-setup.md#8-try-the-staff-queue) to flag o
 | --- | --- | --- |
 | POST | `ai/classify/` | Suggest a category from a validated photo. Allow a manual choice. |
 | POST | `ai/duplicates/` | Return candidate matches for staff review within their access scope |
-| GET | `notifications/` | List the signed-in user's notifications |
 | GET | `analytics/summary/` | Scoped counts, repair times and ratings for administrators and officers |
 | GET | `reports/export/` | Optional export with the same filters and permissions as the summary |
 

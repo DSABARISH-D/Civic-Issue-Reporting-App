@@ -1,0 +1,19 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ t.reports }} · CivicConnect{% endblock %}
+{% block content %}
+  <header class="page-head split">
+    <div><span class="eyebrow">{{ t.reports }}</span><h1>{% if lang == "ta" %}புகார் முன்னேற்றம்{% else %}Report progress{% endif %}</h1></div>
+    <a class="button primary" href="{% url 'report-page' %}?lang={{ lang }}">{{ t.report }}</a>
+  </header>
+  {% if unavailable %}<p class="alert">{{ t.unavailable }}</p>{% endif %}
+  <div class="report-list">
+    {% for row in rows %}
+      <a class="card report-row" href="{% url 'report-page-detail' row.issue.pk %}?lang={{ lang }}">
+        <div><span class="ticket">{{ row.issue.ticket_number }}</span><strong>{{ row.issue.title }}</strong><small>{% if lang == "ta" %}{{ row.issue.category.name_ta }}{% else %}{{ row.issue.category.name_en }}{% endif %}{% if row.issue.address %} · {{ row.issue.address }}{% endif %}</small></div>
+        <div><span class="tag {{ row.issue.status }}">{{ row.status_name }}</span><small>{{ row.issue.updated_at|date:"d M Y, H:i" }} IST</small></div>
+      </a>
+    {% empty %}
+      {% if not unavailable %}<section class="empty"><h2>{% if lang == "ta" %}புகார்கள் இல்லை{% else %}No reports yet{% endif %}</h2><p>{% if lang == "ta" %}உங்கள் முதல் புகாரை அனுப்புங்கள்.{% else %}Send your first report when you spot a local issue.{% endif %}</p></section>{% endif %}
+    {% endfor %}
+  </div>
+{% endblock %}

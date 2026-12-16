@@ -18,7 +18,7 @@ def staff(live_server, settings, tmp_path):
     call_command("seed_demo", queue=True)
     call_command("remind_overdue")
     password = token_urlsafe(24)
-    for user in User.objects.exclude(role=User.Role.CITIZEN):
+    for user in User.objects.all():
         user.set_password(password)
         user.save(update_fields=["password"])
     errors = []
@@ -29,6 +29,14 @@ def staff(live_server, settings, tmp_path):
             page = browser.new_page(viewport={"width": width, "height": 940})
             page.set_default_timeout(5000)
             page.on("pageerror", lambda error: errors.append(str(error)))
+            if alias == "citizen":
+                page.goto(live_server.url + "/reports/")
+                page.locator("#login-form input[type=email]").fill(
+                    "citizen@example.test"
+                )
+                page.get_by_label("Password", exact=True).fill(password)
+                click(page, "Sign in")
+                return page
             page.goto(live_server.url + "/queue/")
             page.get_by_label("Email").fill(alias + "@example.test")
             page.get_by_label("Password").fill(password)
@@ -109,6 +117,19 @@ def test_route_assign_and_replace(staff):
     expect(relief.locator(".history")).to_contain_text("Repainted the crossing.")
     expect(relief.get_by_role("link", name="After photo 1")).to_be_visible()
     fits(relief)
+
+    resident = staff("citizen", 320)
+    resident.locator(".report-row", has_text="Faded crossing").click()
+    expect(resident.locator(".timeline")).to_contain_text("Repainted the crossing.")
+    expect(resident.get_by_role("link", name="After photo 1")).to_be_visible()
+    expect(resident.locator("body")).not_to_contain_text("Synthetic staff note")
+    fits(resident)
+    click(resident, "Confirm repair")
+    resident.get_by_label("Rating").select_option("4")
+    click(resident, "Save rating")
+    expect(resident.locator(".notice")).to_contain_text("4/5")
+    expect(resident.get_by_text("The problem remains")).to_be_visible()
+
     admin.get_by_role("link", name="All tickets").click()
     admin.locator(".row", has_text="Faded crossing").click()
     admin.get_by_text("Reopen repair", exact=True).click()

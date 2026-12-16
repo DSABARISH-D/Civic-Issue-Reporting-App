@@ -1,0 +1,3 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ title }} · CivicConnect{% endblock %}
+{% block content %}<section class="empty"><h1>{{ title }}</h1><p>{{ message }}</p><a class="button primary" href="{% url 'home' %}?lang={{ lang }}">{{ t.home }}</a></section>{% endblock %}

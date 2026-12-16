@@ -1,17 +1,31 @@
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
+from issues import citizen_views
 from issues.map_views import map_page
 from issues.staff_views import queue_page
 
 from .health import health
 
 urlpatterns = [
+    path("", citizen_views.home, name="home"),
+    path("account/", citizen_views.account_page, name="account-page"),
+    path("report/", citizen_views.report_page, name="report-page"),
+    path("reports/", citizen_views.reports_page, name="reports-page"),
+    path(
+        "reports/<uuid:pk>/",
+        citizen_views.report_detail_page,
+        name="report-page-detail",
+    ),
+    path("notifications/", citizen_views.notifications_page, name="notifications-page"),
+    path("help/", citizen_views.help_page, name="help-page"),
+    path("privacy/", citizen_views.privacy_page, name="privacy-page"),
     path("map/", map_page, name="map"),
     path("queue/", queue_page, name="queue"),
     path("api/v1/health/", never_cache(health), name="health"),
     path("api/v1/", include("accounts.urls")),
     path("api/v1/", include("issues.urls")),
+    path("api/v1/", include("notifications.urls")),
 ]
 
 handler404 = "config.errors.not_found"

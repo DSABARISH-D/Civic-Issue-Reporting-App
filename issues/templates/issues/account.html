@@ -1,0 +1,63 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ t.account }} · CivicConnect{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <span class="eyebrow">{{ t.account }}</span>
+    <h1>{% if request.user.is_authenticated %}{% if lang == "ta" %}உங்கள் கணக்கை நிர்வகிக்கவும்{% else %}Manage your account{% endif %}{% else %}{% if lang == "ta" %}உங்கள் புகார்களைப் பாதுகாப்பாக வைத்திருங்கள்{% else %}Keep your reports secure{% endif %}{% endif %}</h1>
+  </header>
+  {% if request.user.is_authenticated %}
+    <section class="panel narrow" data-account>
+      <p class="muted">{{ request.user.email }}</p>
+      <form method="post" id="profile-form">
+        <div class="pair">
+          <label>{% if lang == "ta" %}முதல் பெயர்{% else %}First name{% endif %}<input name="first_name" value="{{ request.user.first_name }}" maxlength="150"></label>
+          <label>{% if lang == "ta" %}கடைசி பெயர்{% else %}Last name{% endif %}<input name="last_name" value="{{ request.user.last_name }}" maxlength="150"></label>
+        </div>
+        <label>{% if lang == "ta" %}விருப்ப மொழி{% else %}Preferred language{% endif %}
+          <select name="language"><option value="en" {% if request.user.language == "en" %}selected{% endif %}>English</option><option value="ta" {% if request.user.language == "ta" %}selected{% endif %}>தமிழ்</option></select>
+        </label>
+        <button class="primary">{% if lang == "ta" %}மாற்றங்களைச் சேமிக்கவும்{% else %}Save changes{% endif %}</button>
+      </form>
+      <button class="button outline" id="logout">{{ t.sign_out }}</button>
+    </section>
+  {% else %}
+    <div class="account-layout" data-next="{{ next_path }}">
+      <section class="panel">
+        <h2>{{ t.sign_in }}</h2>
+        <form method="post" id="login-form">
+          <label>{% if lang == "ta" %}மின்னஞ்சல்{% else %}Email{% endif %}<input type="email" name="email" autocomplete="email" required></label>
+          <label>{% if lang == "ta" %}கடவுச்சொல்{% else %}Password{% endif %}<input type="password" name="password" autocomplete="current-password" required></label>
+          <button class="primary">{{ t.sign_in }}</button>
+        </form>
+        <details>
+          <summary>{% if lang == "ta" %}கடவுச்சொல் மறந்துவிட்டதா?{% else %}Forgot password?{% endif %}</summary>
+          <form method="post" id="reset-form">
+            <label>{% if lang == "ta" %}மின்னஞ்சல்{% else %}Email{% endif %}<input type="email" name="email" required></label>
+            <button class="outline">{% if lang == "ta" %}மீட்டமைப்பு குறியீட்டைக் கோரவும்{% else %}Request reset code{% endif %}</button>
+          </form>
+          <form method="post" id="reset-confirm-form">
+            <label>{% if lang == "ta" %}மீட்டமைப்பு குறியீடு{% else %}Reset code{% endif %}<textarea name="token" rows="3" required></textarea></label>
+            <label>{% if lang == "ta" %}புதிய கடவுச்சொல்{% else %}New password{% endif %}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="outline">{% if lang == "ta" %}கடவுச்சொல்லை மாற்றவும்{% else %}Change password{% endif %}</button>
+          </form>
+        </details>
+      </section>
+      <section class="panel">
+        <h2>{% if lang == "ta" %}புதிய கணக்கு{% else %}New account{% endif %}</h2>
+        <p>{% if lang == "ta" %}சரிபார்ப்புக் குறியீடு உள்ளூர் மேம்பாட்டு மின்னஞ்சலில் மட்டும் தோன்றும்.{% else %}The verification code appears only in local development mail.{% endif %}</p>
+        <form method="post" id="register-form">
+          <label>{% if lang == "ta" %}மின்னஞ்சல்{% else %}Email{% endif %}<input type="email" name="email" autocomplete="email" required></label>
+          <button class="primary">{% if lang == "ta" %}குறியீட்டை அனுப்பவும்{% else %}Send verification code{% endif %}</button>
+        </form>
+        <details id="verify">
+          <summary>{% if lang == "ta" %}என்னிடம் குறியீடு உள்ளது{% else %}I have a verification code{% endif %}</summary>
+          <form method="post" id="verify-form">
+            <label>{% if lang == "ta" %}சரிபார்ப்புக் குறியீடு{% else %}Verification code{% endif %}<textarea name="token" rows="3" required></textarea></label>
+            <label>{% if lang == "ta" %}புதிய கடவுச்சொல்{% else %}New password{% endif %}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="primary">{% if lang == "ta" %}கணக்கை உருவாக்கவும்{% else %}Create account{% endif %}</button>
+          </form>
+        </details>
+      </section>
+    </div>
+  {% endif %}
+{% endblock %}

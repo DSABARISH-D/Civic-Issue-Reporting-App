@@ -1,0 +1,55 @@
+{% load static %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>{% block title %}CivicConnect{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'issues/site.css' %}">
+  {% block head %}{% endblock %}
+  <script defer src="{% static 'issues/citizen.js' %}"></script>
+  {% block script %}{% endblock %}
+</head>
+<body data-page="{{ page }}" data-language="{{ lang }}">
+  <a class="skip" href="#content">{{ t.skip }}</a>
+  <header class="site-head">
+    <div class="wrap topbar">
+      <a class="brand" href="{% url 'home' %}?lang={{ lang }}" aria-label="CivicConnect home">
+        <svg viewBox="0 0 32 36" aria-hidden="true">
+          <path fill="currentColor" d="M16 36C11 31 1 23 1 15a15 15 0 1130 0c0 8-10 16-15 21Z"/>
+          <path fill="none" stroke="white" stroke-width="2.7" d="M9 21v-8h5v8m0-6V9h5v12m0-6h4v6"/>
+        </svg>
+        <span>Civic<b>Connect</b></span>
+      </a>
+      <span class="demo">{{ t.demo }}</span>
+      <a class="language" href="?lang={{ t.language_code }}" lang="{{ t.language_code }}">{{ t.language }}</a>
+    </div>
+    <nav class="wrap" aria-label="{% if lang == 'ta' %}முதன்மை வழிசெலுத்தல்{% else %}Main navigation{% endif %}">
+      <a href="{% url 'home' %}?lang={{ lang }}" {% if page == "home" %}aria-current="page"{% endif %}>{{ t.home }}</a>
+      {% if request.user.is_authenticated and request.user.role == "citizen" %}
+        <a href="{% url 'report-page' %}?lang={{ lang }}" {% if page == "report" %}aria-current="page"{% endif %}>{{ t.report }}</a>
+        <a href="{% url 'reports-page' %}?lang={{ lang }}" {% if page == "reports" %}aria-current="page"{% endif %}>{{ t.reports }}</a>
+        <a href="{% url 'notifications-page' %}?lang={{ lang }}" {% if page == "notifications" %}aria-current="page"{% endif %}>{{ t.notifications }}{% if unread %}<span class="count">{{ unread }}</span>{% endif %}</a>
+      {% endif %}
+      <a href="{% url 'map' %}?lang={{ lang }}">{% if lang == "ta" %}வரைபடம்{% else %}Map{% endif %}</a>
+      <a href="{% url 'help-page' %}?lang={{ lang }}" {% if page == "help" %}aria-current="page"{% endif %}>{{ t.help }}</a>
+      <a href="{% url 'account-page' %}?lang={{ lang }}" {% if page == "account" %}aria-current="page"{% endif %}>{% if request.user.is_authenticated %}{{ t.account }}{% else %}{{ t.sign_in }}{% endif %}</a>
+    </nav>
+  </header>
+  <main class="wrap" id="content" tabindex="-1">
+    <noscript>{% if lang == "ta" %}படிவங்களைப் பயன்படுத்த JavaScript தேவை.{% else %}Enable JavaScript to use forms on this site.{% endif %}</noscript>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <div class="wrap footer-links">
+      <span>CivicConnect · {{ t.demo }}</span>
+      <a href="{% url 'help-page' %}?lang={{ lang }}">{{ t.help }}</a>
+      <a href="{% url 'privacy-page' %}?lang={{ lang }}">{{ t.privacy }}</a>
+    </div>
+  </footer>
+  <div class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

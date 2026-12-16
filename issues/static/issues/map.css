@@ -19,7 +19,7 @@ header .wrap, .brand, button, .legend, .legend span {
   gap: .55rem;
 }
 header .wrap { height: 72px; justify-content: space-between; }
-.brand { font-size: 1.36rem; font-weight: 750; letter-spacing: -.05em; }
+.brand { font-size: 1.36rem; font-weight: 750; letter-spacing: -.05em; color: var(--ink); text-decoration: none; }
 .brand svg { width: 30px; height: 36px; }
 .brand b, .brand svg, .eyebrow { color: var(--green); }
 .badge {
@@ -30,6 +30,8 @@ header .wrap { height: 72px; justify-content: space-between; }
   padding: .32rem .76rem;
   border-radius: 2rem;
 }
+.head-links { display: flex; align-items: center; gap: 1rem; }
+.head-links a { color: var(--green); font-weight: 700; }
 h1 { font-size: clamp(1.7rem, 3vw, 2.15rem); letter-spacing: -.035em; margin-top: 1.65rem; }
 .intro { color: var(--muted); margin: .12rem 0 1.45rem; }
 .layout { display: grid; grid-template-columns: 345px 1fr; gap: 1.3rem; }
@@ -85,6 +87,7 @@ button:disabled { cursor: wait; opacity: .75; }
 }
 .eyebrow { font-size: .72rem; font-weight: 750; text-transform: uppercase; letter-spacing: .1em; }
 .place strong { margin-top: .1rem; font-size: 1.08rem; }
+.report-link { margin-top: .55rem; color: white; background: var(--green); border-radius: 9px; padding: .65rem .75rem; text-align: center; text-decoration: none; font-weight: 700; }
 .link { padding: .5rem 0 0; border: none; background: transparent; min-height: 34px; color: var(--green); text-decoration: underline; text-underline-offset: .2em; font-size: .86rem; justify-self: start; }
 .nearby { display: flex; flex-direction: column; overflow: hidden; }
 #filters { padding: 1.1rem 1.3rem; grid-template-columns: 1.6fr 1.2fr .8fr; }

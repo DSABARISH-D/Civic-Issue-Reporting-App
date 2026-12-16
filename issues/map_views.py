@@ -3,6 +3,7 @@ from django.db import InterfaceError, OperationalError
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_safe
 from rest_framework.parsers import JSONParser
@@ -13,6 +14,7 @@ from rest_framework.views import APIView
 from config.errors import NotReady
 from departments.models import Category
 
+from .citizen_views import STATUS_TEXT, TEXT, page_language
 from .locations import nearest_landmark, public_groups, search_landmarks, ward_for_point
 from .models import Status
 from .serializers import AddressInput, Coordinates, NearbyInput
@@ -21,17 +23,31 @@ from .views import ReportPages
 
 @never_cache
 @require_safe
+@xframe_options_sameorigin
 def map_page(request):
+    lang = page_language(request)
     try:
         categories = list(
-            Category.objects.order_by("name_en").values("slug", "name_en")
+            Category.objects.order_by("name_en").values("slug", "name_en", "name_ta")
         )
     except (OperationalError, InterfaceError):
         categories = []
     return render(
         request,
         "issues/map.html",
-        {"categories": categories, "statuses": Status.choices},
+        {
+            "categories": categories,
+            "statuses": [
+                (
+                    value,
+                    STATUS_TEXT["ta"][value] if lang == "ta" else label,
+                )
+                for value, label in Status.choices
+            ],
+            "lang": lang,
+            "picker": request.GET.get("picker") == "1",
+            "t": TEXT[lang],
+        },
     )
 
 

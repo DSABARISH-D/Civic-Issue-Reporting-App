@@ -1,0 +1,11 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ t.help }} · CivicConnect{% endblock %}
+{% block content %}
+  <header class="page-head"><span class="eyebrow">{{ t.help }}</span><h1>{% if lang == "ta" %}CivicConnect பயன்படுத்துவது எப்படி{% else %}How to use CivicConnect{% endif %}</h1></header>
+  <div class="help-grid">
+    <section class="panel"><h2>{% if lang == "ta" %}எதைப் புகாரளிக்கலாம்?{% else %}What can I report?{% endif %}</h2><p>{% if lang == "ta" %}சாலை சேதம், தெருவிளக்கு, கழிவு, நீர் கசிவு போன்ற உள்ளூர் பொது இடப் பிரச்சினைகளைப் புகாரளிக்கவும்.{% else %}Report local public-space problems such as road damage, streetlights, waste and water leaks.{% endif %}</p></section>
+    <section class="panel"><h2>{% if lang == "ta" %}GPS தேவையா?{% else %}Do I need GPS?{% endif %}</h2><p>{% if lang == "ta" %}இல்லை. வரைபடத்தில் இடத்தைத் தேர்ந்தெடுக்கலாம் அல்லது ஆயங்களை உள்ளிடலாம்.{% else %}No. Select a point on the map or enter coordinates manually.{% endif %}</p></section>
+    <section class="panel"><h2>{% if lang == "ta" %}அவசர நிலை என்றால்?{% else %}What about emergencies?{% endif %}</h2><p>{% if lang == "ta" %}CivicConnect அவசர சேவை அல்ல. உடனடி ஆபத்தில் உள்ளூர் அவசர சேவையைப் பயன்படுத்தவும்.{% else %}CivicConnect is not an emergency service. Use your local emergency service for immediate danger.{% endif %}</p></section>
+    <section class="panel"><h2>{% if lang == "ta" %}பழுது சரியில்லை என்றால்?{% else %}What if the repair is incomplete?{% endif %}</h2><p>{% if lang == "ta" %}தீர்க்கப்பட்ட புகாரைத் திறந்து மற்றொரு வருகையைக் கோரவும். பழைய புகைப்படங்களும் குறிப்புகளும் இருக்கும்.{% else %}Open the resolved report and request another visit. Earlier photos and notes remain in the timeline.{% endif %}</p></section>
+  </div>
+{% endblock %}

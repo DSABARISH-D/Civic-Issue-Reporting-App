@@ -1,41 +1,44 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Find a location · CivicConnect</title>
+  <title>{% if lang == "ta" %}இடத்தைத் தேர்ந்தெடுக்கவும்{% else %}Find a location{% endif %} · CivicConnect</title>
   <link rel="stylesheet" href="{% static 'leaflet/leaflet.css' %}">
   <link rel="stylesheet" href="{% static 'issues/map.css' %}">
   <script defer src="{% static 'leaflet/leaflet.js' %}"></script>
   <script defer src="{% static 'issues/map.js' %}"></script>
 </head>
 <body>
-  <header>
+  {% if not picker %}<header>
     <div class="wrap">
-      <div class="brand">
+      <a class="brand" href="{% url 'home' %}?lang={{ lang }}">
         <svg viewBox="0 0 32 36" aria-hidden="true">
           <path fill="currentColor" d="M16 36C11 31 1 23 1 15a15 15 0 1130 0c0 8-10 16-15 21Z"/>
           <path fill="none" stroke="white" stroke-width="2.7" d="M9 21v-8h5v8m0-6V9h5v12m0-6h4v6"/>
         </svg>
         <span>Civic<b>Connect</b></span>
+      </a>
+      <div class="head-links">
+        <a href="?lang={{ t.language_code }}" lang="{{ t.language_code }}">{{ t.language }}</a>
+        <span class="badge">{{ t.demo }}</span>
       </div>
-      <span class="badge">Demo town</span>
     </div>
-  </header>
+  </header>{% endif %}
   <main class="wrap" data-search="{% url 'search-address' %}" data-lookup="{% url 'lookup-point' %}"
-        data-nearby="{% url 'nearby' %}">
-    <h1>Find a location</h1>
-    <p class="intro">Choose the issue location to check its ward and see nearby public reports.</p>
+        data-nearby="{% url 'nearby' %}" data-language="{{ lang }}">
+    <h1>{% if lang == "ta" %}இடத்தைத் தேர்ந்தெடுக்கவும்{% else %}Find a location{% endif %}</h1>
+    <p class="intro">{% if lang == "ta" %}வார்டைச் சரிபார்த்து அருகிலுள்ள பொது புகார்களைப் பார்க்கவும்.{% else %}Choose the issue location to check its ward and see nearby public reports.{% endif %}</p>
     <noscript>Enable JavaScript for this map. You can also enter coordinates directly in the reporting API.</noscript>
 
     <div class="layout">
       <section class="panel picker" aria-label="Choose a location">
         <form id="search" autocomplete="off">
           {% csrf_token %}
-          <label for="address">Address or landmark</label>
+          <label for="address">{% if lang == "ta" %}முகவரி அல்லது அடையாளம்{% else %}Address or landmark{% endif %}</label>
           <div class="search">
             <input id="address" type="search" placeholder="Try Market Road" minlength="2" maxlength="120" required>
             <button aria-label="Search addresses">
@@ -49,50 +52,55 @@
             <circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/>
             <path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>
           </svg>
-          Use my location
+          {% if lang == "ta" %}என் இடத்தைப் பயன்படுத்து{% else %}Use my location{% endif %}
         </button>
-        <p class="hint" id="consent">If you allow GPS, your browser sends CivicConnect one location for a ward check. Or enter coordinates below.</p>
+        <p class="hint" id="consent">{% if lang == "ta" %}GPS அனுமதித்தால், வார்டைச் சரிபார்க்க ஒரு இடம் மட்டும் அனுப்பப்படும். அல்லது ஆயங்களை உள்ளிடவும்.{% else %}If you allow GPS, your browser sends CivicConnect one location for a ward check. Or enter coordinates below.{% endif %}</p>
         <p class="notice" role="status" id="gps-status"></p>
 
         <form id="coordinates" autocomplete="off">
           <div class="pair">
-            <label>Latitude
+            <label>{% if lang == "ta" %}அட்சரேகை{% else %}Latitude{% endif %}
               <input type="number" step="any" min="-90" max="90" id="latitude" required>
             </label>
-            <label>Longitude
+            <label>{% if lang == "ta" %}தீர்க்கரேகை{% else %}Longitude{% endif %}
               <input type="number" step="any" min="-180" max="180" id="longitude" required>
             </label>
           </div>
-          <button class="primary">Move pin</button>
+          <button class="primary">{% if lang == "ta" %}குறியை நகர்த்து{% else %}Move pin{% endif %}</button>
         </form>
         <div class="place" aria-live="polite">
-          <span class="eyebrow">Selected location</span>
+          <span class="eyebrow">{% if lang == "ta" %}தேர்ந்தெடுத்த இடம்{% else %}Selected location{% endif %}</span>
           <strong id="landmark"></strong>
           <span id="street"></span>
           <span id="ward"></span>
-          <button id="copy" class="link">Copy coordinates</button>
+          <button id="copy" class="link">{% if lang == "ta" %}ஆயங்களை நகலெடுக்கவும்{% else %}Copy coordinates{% endif %}</button>
+          {% if picker %}
+            <button id="report-here" class="report-link" disabled>{% if lang == "ta" %}இந்த இடத்தைப் புகாரில் பயன்படுத்தவும்{% else %}Report an issue here{% endif %}</button>
+          {% else %}
+            <a class="report-link" href="{% url 'report-page' %}?lang={{ lang }}">{{ t.report }}</a>
+          {% endif %}
         </div>
       </section>
 
       <section class="panel nearby" aria-label="Nearby public reports">
         <div id="filters">
-          <label>Category
+          <label>{% if lang == "ta" %}வகை{% else %}Category{% endif %}
             <select id="category">
-              <option value="">All categories</option>
+              <option value="">{% if lang == "ta" %}அனைத்து வகைகள்{% else %}All categories{% endif %}</option>
               {% for category in categories %}
-              <option value="{{ category.slug }}">{{ category.name_en }}</option>
+              <option value="{{ category.slug }}">{% if lang == "ta" %}{{ category.name_ta }}{% else %}{{ category.name_en }}{% endif %}</option>
               {% endfor %}
             </select>
           </label>
-          <label>Status
+          <label>{% if lang == "ta" %}நிலை{% else %}Status{% endif %}
             <select id="status">
-              <option value="">All statuses</option>
+              <option value="">{% if lang == "ta" %}அனைத்து நிலைகள்{% else %}All statuses{% endif %}</option>
               {% for value, label in statuses %}
               <option value="{{ value }}">{{ label }}</option>
               {% endfor %}
             </select>
           </label>
-          <label>Radius
+          <label>{% if lang == "ta" %}தூரம்{% else %}Radius{% endif %}
             <select id="radius">
               <option value="500">500 m</option>
               <option value="1000">1 km</option>
@@ -104,13 +112,13 @@
         <div class="map-frame">
           <div id="map" aria-label="Demo town map. Click to place a pin or enter coordinates."
                data-image="{% static 'issues/town.svg' %}"></div>
-          <button class="map-reset" id="reset">Reset pin</button>
+          <button class="map-reset" id="reset">{% if lang == "ta" %}குறியை மீட்டமை{% else %}Reset pin{% endif %}</button>
         </div>
         <p role="status" class="notice" id="map-status"></p>
         <div class="legend">
-          <span><i class="dot pin"></i>Selected pin</span>
-          <span><i class="dot"></i>Public reports</span>
-          <span>Drag the pin or tap the map</span>
+          <span><i class="dot pin"></i>{% if lang == "ta" %}தேர்ந்தெடுத்த குறி{% else %}Selected pin{% endif %}</span>
+          <span><i class="dot"></i>{% if lang == "ta" %}பொது புகார்கள்{% else %}Public reports{% endif %}</span>
+          <span>{% if lang == "ta" %}குறியை இழுக்கவும் அல்லது வரைபடத்தைத் தொடவும்{% else %}Drag the pin or tap the map{% endif %}</span>
         </div>
       </section>
     </div>
@@ -118,9 +126,9 @@
       <details id="details">
         <summary><span id="total" aria-live="polite">Loading nearby reports…</span></summary>
         <ul id="groups"></ul>
-        <button class="link" id="more" hidden>Show more</button>
+        <button class="link" id="more" hidden>{% if lang == "ta" %}மேலும் காண்க{% else %}Show more{% endif %}</button>
       </details>
-      <p class="hint">Public locations are approximate. This fictional map uses sample streets and landmarks.</p>
+      <p class="hint">{% if lang == "ta" %}பொது இடங்கள் தோராயமானவை. தெருக்களும் அடையாளங்களும் கற்பனையானவை.{% else %}Public locations are approximate. This fictional map uses sample streets and landmarks.{% endif %}</p>
     </section>
   </main>
 </body>

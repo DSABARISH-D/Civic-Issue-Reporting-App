@@ -46,6 +46,10 @@ See the [schema](database-design.md) and [request examples](api-design.md).
 
 The Django staff page and API use the same [queue query](../issues/queue.py) to apply access rules before filtering and pagination. The page posts changes to the [staff API](api-design.md#staff-queue-and-routing). The [routing service](../issues/routing.py) reloads the acting account and locks the ticket before checking the submitted version. It checks the active department and worker again while assigning. A failed audit write rolls back the whole edit, including any replacement assignment.
 
+## Citizen pages
+
+The citizen views render navigation and private report data on the server. Small same-origin JavaScript forms call the existing REST API with the current CSRF token. Page queries and API queries both start from `Issue.objects.visible_to(user)`. The public map keeps its separate redacted query. English and Tamil labels live in the presentation layer, while stored status and category codes remain stable.
+
 ## What can fail
 
 | Failure | Behaviour |

@@ -1,0 +1,18 @@
+{% extends "issues/base.html" %}
+{% block title %}{{ t.privacy }} · CivicConnect{% endblock %}
+{% block content %}
+  <header class="page-head"><span class="eyebrow">{{ t.privacy }}</span><h1>{% if lang == "ta" %}உங்கள் தகவல் எவ்வாறு பயன்படுத்தப்படுகிறது{% else %}How your information is used{% endif %}</h1></header>
+  <article class="panel prose">
+    {% if lang == "ta" %}
+      <h2>தனிப்பட்ட புகார்கள்</h2><p>உங்கள் முழு விளக்கம், சரியான இடம் மற்றும் புகைப்படங்களை நீங்கள் மற்றும் அங்கீகரிக்கப்பட்ட நகராட்சி ஊழியர்கள் மட்டுமே பார்க்க முடியும்.</p>
+      <h2>பொது வரைபடம்</h2><p>ஒப்புதல் பெற்ற மாதிரி புகார்களின் தோராயமான இடமும் மொத்த எண்ணிக்கையும் மட்டுமே காட்டப்படும். பெயர், மின்னஞ்சல், புகைப்படம் மற்றும் முழு விளக்கம் காட்டப்படாது.</p>
+      <h2>புகைப்படங்கள்</h2><p>படங்கள் மீண்டும் குறியாக்கப்பட்டு அசல் கோப்புப் பெயர் மற்றும் metadata நீக்கப்படும். ஒவ்வொரு பதிவிறக்கத்திலும் அணுகல் மீண்டும் சரிபார்க்கப்படும்.</p>
+      <h2>மாதிரி வரம்பு</h2><p>இது செயற்கைத் தரவுக்கான மாணவர் திட்டம். உண்மையான குடிமக்கள் பதிவுகளை உள்ளிட வேண்டாம்.</p>
+    {% else %}
+      <h2>Private reports</h2><p>Your full description, precise location and photos are visible only to you and authorised municipal staff working on the ticket.</p>
+      <h2>Public map</h2><p>Only approximate locations and totals from approved synthetic reports appear publicly. Names, email addresses, photos and full descriptions stay private.</p>
+      <h2>Photos</h2><p>Images are re-encoded to remove original filenames and metadata. Access is checked again on every download.</p>
+      <h2>Demo boundary</h2><p>This is a student project for synthetic data. Do not enter real citizen records.</p>
+    {% endif %}
+  </article>
+{% endblock %}
