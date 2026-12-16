@@ -198,6 +198,24 @@ python manage.py changepassword citizen@example.test
 
 Registration and password recovery use the local mail setup from [step 5](#5-try-an-account). No external message is sent. The Day 12 milestone will add installability and offline drafts.
 
+### Optional category suggestions
+
+The normal installation works without PyTorch. To try the [synthetic model](category-model.md) on Linux or WSL with Python 3.12 on x86-64, stop the local server and run these commands from the project root in the active environment.
+
+```bash
+python -m pip install -r requirements-ml.txt
+python -m pip check
+python -m ai_engine.train
+python -m pytest -q tests/ml_category.py
+CIVIC_CATEGORY_MODEL="$PWD/ai_engine/model_weights/demo-cnn-v1.pt" OMP_NUM_THREADS=1 python manage.py runserver
+```
+
+The command generates labelled drawings under `dataset/illustrations-v1/` and writes a checkpoint and metrics under `ai_engine/model_weights/`. Use only a locally generated checkpoint. Keep both directories out of Git and outside any public file server.
+
+1. Sign in as the demo resident and open **Report an issue**. Attach `dataset/illustrations-v1/validation/streetlight/000.png`.
+2. Choose **Suggest category**. The first image goes to the local server only when requested. Choose **Use suggestion** and check that **Streetlight failure** is selected. Change the category and confirm that **Review report** shows your final choice.
+3. To return to manual entry, stop the server and run `python manage.py runserver` with `CIVIC_CATEGORY_MODEL` unset or blank. Try submitting with manual coordinates and no photo.
+
 ## 10. Run the checks
 
 Run these with the database up and the virtual environment active.
@@ -211,7 +229,7 @@ ruff check .
 ruff format --check .
 ```
 
-The optional browser tests start a local server with a separate test database. They cover the citizen report flow, keyboard access, a 320 px Tamil layout, map and GPS failures, staff routing, repairs and stale edits.
+The optional browser tests start a local server with a separate test database. They cover the citizen report flow, keyboard access, a 320 px Tamil layout, category correction and fallback, map and GPS failures, staff routing, repairs and stale edits. The browser checks use a fixed suggestion. The separate PyTorch tests above train, reload and call the real model through the API.
 
 ```bash
 python -m pip install playwright

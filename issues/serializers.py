@@ -53,6 +53,9 @@ class PhotoInput(InputSerializer):
 
 class ReportInput(Coordinates, PhotoInput):
     category = serializers.SlugField(max_length=50)
+    category_hint = serializers.CharField(
+        max_length=1024, required=False, allow_blank=True
+    )
     title = ReportText(max_length=120)
     description = ReportText(max_length=2000)
     address = ReportText(max_length=500, required=False, allow_blank=True)

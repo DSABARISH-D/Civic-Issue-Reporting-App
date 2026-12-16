@@ -6,6 +6,7 @@ from django.contrib.gis.geos import Point
 from django.db import transaction
 from rest_framework.exceptions import APIException
 
+from ai_engine.choices import record_choice
 from notifications.models import Channel, Notification
 
 from .locations import ward_for_point
@@ -31,6 +32,7 @@ def submit_report(
     address="",
     accuracy_m=None,
     images=(),
+    category_hint="",
 ):
     fields = {
         "title": title,
@@ -71,6 +73,8 @@ def submit_report(
 
             for position, photo in enumerate(images, start=1):
                 save_photo(issue, photo, position, cleanup)
+            if images and category_hint:
+                record_choice(issue, images[0], category_hint)
             event = StatusHistory.objects.create(
                 issue=issue,
                 version=issue.version,

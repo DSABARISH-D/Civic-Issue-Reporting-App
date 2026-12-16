@@ -1,5 +1,9 @@
 {% extends "issues/base.html" %}
+{% load static %}
 {% block title %}{{ t.report }} · CivicConnect{% endblock %}
+{% block script %}
+  {% if suggestions_enabled %}<script defer src="{% static 'issues/suggestions.js' %}"></script>{% endif %}
+{% endblock %}
 {% block content %}
   <header class="page-head">
     <span class="eyebrow">{{ t.report }}</span>
@@ -8,12 +12,6 @@
   </header>
   {% if not categories %}<p class="alert">{{ t.unavailable }}</p>{% else %}
   <form class="panel report-form" id="report-form" method="post" enctype="multipart/form-data">
-    <label>{% if lang == "ta" %}வகை{% else %}Category{% endif %}
-      <select name="category" required>
-        <option value="">{% if lang == "ta" %}தேர்ந்தெடுக்கவும்{% else %}Choose a category{% endif %}</option>
-        {% for category in categories %}<option value="{{ category.slug }}">{% if lang == "ta" %}{{ category.name_ta }}{% else %}{{ category.name_en }}{% endif %}</option>{% endfor %}
-      </select>
-    </label>
     <label>{% if lang == "ta" %}சுருக்கமான தலைப்பு{% else %}Short title{% endif %}<input name="title" maxlength="120" required></label>
     <label>{% if lang == "ta" %}விவரங்கள்{% else %}Details{% endif %}<textarea name="description" rows="5" maxlength="2000" required></textarea></label>
     <fieldset>
@@ -30,6 +28,23 @@
       <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help">
     </label>
     <small id="photo-help">{% if lang == "ta" %}அதிகபட்சம் 3 படங்கள். ஒவ்வொன்றும் 5 MiB வரை.{% else %}Up to 3 JPEG, PNG or WebP images, 5 MiB each.{% endif %}</small>
+    {% if suggestions_enabled %}
+      <section id="category-help" class="notice">
+        <p>{% if lang == "ta" %}விரும்பினால் முதல் படத்தை உள்ளூர் சேவையகத்திற்கு அனுப்பி வகையைப் பரிந்துரைக்கச் சொல்லலாம். மாதிரிப் படங்களில் மட்டுமே சோதிக்கப்பட்டது. வகையை நீங்களே தேர்வு செய்யலாம்.{% else %}For an optional suggestion, send the first image to this local server. The model has only seen drawings. You can always choose the category yourself.{% endif %}</p>
+        <div class="actions">
+          <button id="suggest" type="button" class="outline" disabled>{% if lang == "ta" %}வகையைப் பரிந்துரைக்கவும்{% else %}Suggest category{% endif %}</button>
+          <span id="suggestion" role="status"></span>
+          <button id="apply-suggestion" type="button" class="outline" hidden>{% if lang == "ta" %}பரிந்துரையைப் பயன்படுத்து{% else %}Use suggestion{% endif %}</button>
+        </div>
+        <input type="hidden" name="category_hint" disabled>
+      </section>
+    {% endif %}
+    <label>{% if lang == "ta" %}வகை{% else %}Category{% endif %}
+      <select name="category" required>
+        <option value="">{% if lang == "ta" %}தேர்ந்தெடுக்கவும்{% else %}Choose a category{% endif %}</option>
+        {% for category in categories %}<option value="{{ category.slug }}">{% if lang == "ta" %}{{ category.name_ta }}{% else %}{{ category.name_en }}{% endif %}</option>{% endfor %}
+      </select>
+    </label>
     <label class="check"><input type="checkbox" required> <span>{% if lang == "ta" %}இந்த விவரங்கள் மாதிரி நகராட்சிக்கு அனுப்பப்படும் என்பதை புரிந்துகொள்கிறேன்.{% else %}I understand these details are sent to this demo municipality.{% endif %}</span></label>
     <button class="primary" aria-haspopup="dialog">{% if lang == "ta" %}புகாரைச் சரிபார்க்கவும்{% else %}Review report{% endif %}</button>
   </form>

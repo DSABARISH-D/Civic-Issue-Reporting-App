@@ -37,7 +37,7 @@ Keep assignments and feedback with issues while they share the same transaction.
 1. On `/map/`, the browser requests GPS only on a user action. The resident can move the pin or type coordinates. Django serves Leaflet and a fictional street plan locally. Address lookup uses PostGIS. The page sends no requests to external tile or address providers. Coordinate entry works during a map or lookup outage.
 2. The server checks the session, CSRF token, input and image limits. It derives the reporter from the session. It decodes and re-encodes images into private storage under generated keys.
 3. In one database transaction, reserve the submission key, match the original point to a ward, create the issue and photo references, append the first history entry and record a pending notification. Use a database sequence for the ticket number. Clean up unused uploads on rollback or replay.
-4. Return the receipt as soon as the transaction succeeds. After commit, queue notification delivery and optional analysis. A periodic job retries pending delivery if Redis was down. The original ticket stays visible.
+4. Return the receipt as soon as the transaction succeeds. Notification delivery and periodic retries are planned for Day 13. The original ticket stays visible.
 5. Later changes lock the issue, check scope and version again, apply an allowed transition and append an event in the same transaction. The server decides which events are safe for the resident to read.
 
 See the [schema](database-design.md) and [request examples](api-design.md).
@@ -49,6 +49,10 @@ The Django staff page and API use the same [queue query](../issues/queue.py) to 
 ## Citizen pages
 
 The citizen views render navigation and private report data on the server. Small same-origin JavaScript forms call the existing REST API with the current CSRF token. Page queries and API queries both start from `Issue.objects.visible_to(user)`. The public map keeps its separate redacted query. English and Tamil labels live in the presentation layer, while stored status and category codes remain stable.
+
+## Category suggestions
+
+Before submitting, a resident can request a [local suggestion](api-design.md#suggest-a-category) using one validated photo. This separate request loads the optional CPU model on demand. The browser discards old suggestions when the image changes and keeps the category editable. Report creation never starts inference or waits for the model. A valid signed hint allows the server to record the suggestion and decision separately from the chosen category.
 
 ## What can fail
 

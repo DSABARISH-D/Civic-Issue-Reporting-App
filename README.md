@@ -34,7 +34,11 @@ The reporter can use the [repair API](docs/api-design.md#repairs-and-feedback) t
 
 Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern browser. From GitHub, download the file first. Edit the sample report, review it and follow the ticket. Change the window width to try the phone layout. Reload to reset the demo.
 
-**Progress** · Days 1–9 of the [roadmap](ROADMAP.md) are complete. The bilingual citizen website, reporting and repair APIs, map and staff queue run locally. Day 10 adds optional category suggestions with a no-model path.
+## Try a category suggestion
+
+The [optional CPU demo](docs/local-setup.md#optional-category-suggestions) trains a small PyTorch model on original drawings of four issue types. A resident can request a suggestion, change it or skip it. The [evaluation](docs/category-model.md) covers synthetic illustrations only. No model or training data is included in the checkout.
+
+**Progress** · Days 1–10 of the [roadmap](ROADMAP.md) are complete. Day 11 covers possible duplicates and urgency.
 
 ## Design notes
 
@@ -47,4 +51,4 @@ Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern 
 | How will the website and mobile app talk to the server? | [REST API](docs/api-design.md) |
 | How do teams receive work? | [Staff queue and routing](docs/api-design.md#staff-queue-and-routing) |
 
-The responsive website and installable web app will share one Django backend. PostgreSQL with PostGIS handles location queries. Category suggestions and duplicate detection come later. A resident must always be able to submit a report without a model, a camera or GPS permission.
+The responsive website and installable web app will share one Django backend. PostgreSQL with PostGIS handles location queries. A resident can submit a report without a model, camera or GPS permission.

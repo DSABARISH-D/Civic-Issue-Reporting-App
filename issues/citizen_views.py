@@ -1,5 +1,6 @@
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.db import InterfaceError, OperationalError
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
@@ -192,7 +193,12 @@ def report_page(request):
     return render(
         request,
         "issues/report.html",
-        page_context(request, "report", categories=categories),
+        page_context(
+            request,
+            "report",
+            categories=categories,
+            suggestions_enabled=bool(settings.CIVIC_CATEGORY_MODEL),
+        ),
     )
 
 

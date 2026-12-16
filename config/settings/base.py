@@ -69,6 +69,7 @@ DATABASES = {
 
 AUTH_USER_MODEL = "accounts.User"
 ALLOW_ADMIN_CLOSURE = False
+CIVIC_CATEGORY_MODEL = os.getenv("CIVIC_CATEGORY_MODEL", "").strip()
 PASSWORD_RESET_TIMEOUT = 30 * 60
 SIGNUP_TIMEOUT = 60 * 60
 CSRF_FAILURE_VIEW = "config.errors.csrf_failure"

@@ -80,7 +80,7 @@ fieldset { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 1rem; bor
 legend { padding: 0 .35rem; font-weight: 800; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .check { display: flex; align-items: flex-start; gap: .6rem; font-weight: 500; }
-.check input { width: 1.2rem; margin-top: .25rem; }
+.check input { flex: none; width: 1.2rem; height: 1.2rem; margin-top: .2rem; accent-color: var(--green); }
 .hint, .muted, small, time { color: var(--muted); }
 .alert, .notice { padding: .8rem 1rem; border-radius: .6rem; background: #fff0eb; color: var(--danger); }
 .notice { background: var(--mint); color: var(--ink); }
@@ -120,6 +120,9 @@ footer a { color: white; }
 .footer-links span { margin-right: auto; }
 @media (max-width: 760px) {
   .wrap { width: min(100% - 1.25rem, 1120px); }
+  nav { flex-wrap: wrap; gap: 0 1rem; }
+  nav a { padding: .6rem 0; font-size: .9rem; }
+  .language { margin-left: auto; }
   .demo { display: none; }
   .hero, .account-layout, .detail-layout, .help-grid { grid-template-columns: 1fr; }
   .hero { gap: 1.5rem; padding-top: 1rem; }

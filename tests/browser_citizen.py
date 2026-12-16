@@ -3,6 +3,7 @@
 import os
 from io import BytesIO
 from secrets import token_urlsafe
+from unittest.mock import patch
 
 import pytest
 from django.core.management import call_command
@@ -59,6 +60,14 @@ def sign_in(page, root, password):
     expect(page.locator("h1")).to_contain_text("Report a local issue")
 
 
+def attach_photo(page, colour="navy"):
+    image = BytesIO()
+    Image.new("RGB", (12, 8), colour).save(image, format="PNG")
+    page.locator('input[type="file"]').set_input_files(
+        {"name": "sample.png", "mimeType": "image/png", "buffer": image.getvalue()}
+    )
+
+
 def test_keyboard_login_map_and_report_flow(citizen_site):
     open_page, root, password = citizen_site
     page = open_page()
@@ -74,11 +83,7 @@ def test_keyboard_login_map_and_report_flow(citizen_site):
     page.get_by_label("Details", exact=True).fill(
         "A narrow crack is visible beside the demo bus stop."
     )
-    image = BytesIO()
-    Image.new("RGB", (12, 8), "navy").save(image, format="PNG")
-    page.locator('input[type="file"]').set_input_files(
-        {"name": "sample.png", "mimeType": "image/png", "buffer": image.getvalue()}
-    )
+    attach_photo(page)
     page.get_by_role("button", name="Choose on map").press("Enter")
     picker = page.frame_locator("#picker iframe")
     expect(picker.locator("#total")).to_have_text("8 public reports nearby")
@@ -115,6 +120,7 @@ def test_tamil_phone_layout_and_notifications(citizen_site):
     expect(page.locator("html")).to_have_attribute("lang", "ta")
     expect(page.locator("h1")).to_contain_text("நகரப் பிரச்சினை")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.locator("nav").evaluate("nav => nav.scrollWidth <= nav.clientWidth")
     page.get_by_role("link", name="புதுப்பிப்புகள்").click()
     expect(page.locator("h1")).to_contain_text("புகார் புதுப்பிப்புகள்")
     unread = page.locator(".update.unread")
@@ -167,6 +173,75 @@ def test_retry_without_a_photo_returns_the_same_ticket(citizen_site):
             expect(page.locator(".toast")).to_contain_text("Retry")
     expect(page.locator(".detail-head h1")).to_have_text("Demo pipe")
     assert len(receipts) == 2 and receipts[0] == receipts[1]
+    assert not page.errors
+    page.context.close()
+
+
+def test_category_suggestion_can_be_applied_and_corrected(citizen_site, settings):
+    settings.CIVIC_CATEGORY_MODEL = "demo.pt"
+    open_page, root, password = citizen_site
+    page = open_page(320)
+    sign_in(page, root, password)
+    page.goto(root + "/report/")
+    page.get_by_label("Short title").fill("Demo water pipe")
+    page.get_by_label("Details", exact=True).fill("A drip beside the sample street.")
+    page.get_by_label("Latitude").fill("11.51")
+    page.get_by_label("Longitude").fill("77.24")
+    category = page.get_by_role("combobox", name="Category", exact=True)
+    category.select_option("other")
+    suggest = page.get_by_role("button", name="Suggest category")
+    expect(suggest).to_be_disabled()
+    answer = {
+        "category": "road_damage",
+        "confidence": 0.94,
+        "model_version": "test-only",
+    }
+    with patch("ai_engine.views.suggest", return_value=answer) as predict:
+        attach_photo(page)
+        predict.assert_not_called()
+        suggest.click()
+        expect(page.locator("#suggestion")).to_contain_text("Road damage")
+        predict.assert_called_once()
+    expect(category).to_have_value("other")
+    page.get_by_role("button", name="Use suggestion").press("Enter")
+    expect(category).to_have_value("road_damage")
+    category.select_option("water_leakage")
+    page.locator(".check input").check()
+    page.get_by_role("button", name="Review report").click()
+    expect(page.locator("#summary-category")).to_have_text("Water leakage")
+    page.locator("#submit").click()
+    expect(page.locator(".detail-layout dl")).to_contain_text("Water leakage")
+    assert not page.errors
+    page.context.close()
+
+
+def test_no_model_and_replacing_a_photo_preserve_manual_selection(
+    citizen_site, settings
+):
+    settings.CIVIC_CATEGORY_MODEL = "missing.pt"
+    open_page, root, password = citizen_site
+    page = open_page(320)
+    sign_in(page, root, password)
+    page.goto(root + "/report/?lang=ta")
+    category = page.locator("select[name=category]")
+    category.select_option("other")
+    attach_photo(page)
+    answer = {
+        "category": "road_damage",
+        "confidence": 0.84,
+        "model_version": "test-only",
+    }
+    with patch("ai_engine.views.suggest", return_value=answer):
+        page.locator("#suggest").click()
+        expect(page.locator("#suggestion")).to_contain_text("சாலை சேதம்")
+    attach_photo(page, "green")
+    expect(page.locator("#apply-suggestion")).to_be_hidden()
+    expect(page.locator("input[name=category_hint]")).to_be_disabled()
+    page.locator("#suggest").click()
+    expect(page.locator("#suggestion")).to_contain_text("பரிந்துரை கிடைக்கவில்லை")
+    expect(category).to_have_value("other")
+    assert page.locator(".check input").bounding_box()["width"] >= 18
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not page.errors
     page.context.close()
 

@@ -186,11 +186,18 @@ For example, if the reporter sees a resolved ticket at version 7, send `{"versio
 
 Run [the local reminder command](local-setup.md#8-try-the-staff-queue) to flag overdue tickets. The staff queue returns `reminded: true` for a recipient while that deadline is overdue. Reminders leave the ticket version and resident history unchanged.
 
-## Optional services and reports
+## Suggest a category
+
+A signed-in resident can send `POST /api/v1/ai/classify/` with the session CSRF header and one multipart field named `photo`. Use the same JPEG, PNG or WebP limits as a report (5 MiB and 16 megapixels). The server validates and re-encodes the image before local inference. This endpoint keeps no photo, ticket or analysis row. It allows 30 requests per client address in ten minutes.
+
+On success, HTTP 200 includes `suggestion` with a category slug in `category`, a score in `confidence` and a `model_version`. The separate `category_hint` is an opaque signed value. The server returns `{"suggestion": null}` when the model is disabled, unavailable, below the 0.80 cutoff or suggests an unlisted category. A failed request also leaves the full category list available.
+
+When the resident uses or corrects the suggestion, the form can include `category_hint` with the [report](#submit-a-report). The required `category` is always the resident's final choice. The hint is valid for one hour, for that account and the same first photo. A changed photo, expired signature or different account causes the server to ignore the hint. The hint does not affect retries, priority or routing. See the [model limits](category-model.md).
+
+## Planned services and reports
 
 | Method | Path | Use |
 | --- | --- | --- |
-| POST | `ai/classify/` | Suggest a category from a validated photo. Allow a manual choice. |
 | POST | `ai/duplicates/` | Return candidate matches for staff review within their access scope |
 | GET | `analytics/summary/` | Scoped counts, repair times and ratings for administrators and officers |
 | GET | `reports/export/` | Optional export with the same filters and permissions as the summary |
