@@ -1,7 +1,7 @@
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
-from ai_engine.views import SuggestCategory
+from ai_engine.views import DuplicateCandidates, SuggestCategory
 from issues import citizen_views
 from issues.map_views import map_page
 from issues.staff_views import queue_page
@@ -25,6 +25,7 @@ urlpatterns = [
     path("queue/", queue_page, name="queue"),
     path("api/v1/health/", never_cache(health), name="health"),
     path("api/v1/ai/classify/", SuggestCategory.as_view(), name="suggest-category"),
+    path("api/v1/ai/duplicates/", DuplicateCandidates.as_view(), name="duplicate-candidates"),
     path("api/v1/", include("accounts.urls")),
     path("api/v1/", include("issues.urls")),
     path("api/v1/", include("notifications.urls")),

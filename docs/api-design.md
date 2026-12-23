@@ -198,7 +198,7 @@ When the resident uses or corrects the suggestion, the form can include `categor
 
 | Method | Path | Use |
 | --- | --- | --- |
-| POST | `ai/duplicates/` | Return candidate matches for staff review within their access scope |
+| POST | `ai/duplicates/` | Implemented: staff-only candidate matches within their access scope, with score, band and reasons. Body: `issue_id`, optional `limit` (1–20). Suggestions only; staff still link duplicates manually. |
 | GET | `analytics/summary/` | Scoped counts, repair times and ratings for administrators and officers |
 | GET | `reports/export/` | Optional export with the same filters and permissions as the summary |
 
