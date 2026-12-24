@@ -164,6 +164,8 @@ if (profile) handle(profile, async () => {
 document.querySelector("#logout")?.addEventListener("click", async () => {
   try {
     await api("auth/logout/", {method: "POST"});
+    // Shared-device safety: no draft survives sign-out.
+    window.CivicDrafts?.clearAllDrafts(localStorage);
     location.assign("/");
   } catch (error) {
     toast(error.message);

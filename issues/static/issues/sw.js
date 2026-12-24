@@ -2,12 +2,13 @@
 // Privacy rule: only static assets and the generic offline page are cached.
 // API calls, account pages and report pages are never stored, so one
 // resident's private data can never appear for another user of the device.
-const CACHE = "civicconnect-shell-v1";
+const CACHE = "civicconnect-shell-v2";
 const SHELL = [
   "/offline/",
   "/static/issues/site.css",
   "/static/issues/citizen.js",
   "/static/issues/pwa.js",
+  "/static/issues/drafts.js",
   "/static/issues/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
