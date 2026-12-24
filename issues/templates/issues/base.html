@@ -8,9 +8,14 @@
   <meta name="csrf-token" content="{{ csrf }}">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>{% block title %}CivicConnect{% endblock %}</title>
+  <meta name="theme-color" content="#007b62">
+  <link rel="manifest" href="{% static 'issues/manifest.webmanifest' %}">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="{% static 'issues/site.css' %}">
   {% block head %}{% endblock %}
   <script defer src="{% static 'issues/citizen.js' %}"></script>
+  <script defer src="{% static 'issues/pwa.js' %}"></script>
   {% block script %}{% endblock %}
 </head>
 <body data-page="{{ page }}" data-language="{{ lang }}">
@@ -48,6 +53,7 @@
       <span>CivicConnect · {{ t.demo }}</span>
       <a href="{% url 'help-page' %}?lang={{ lang }}">{{ t.help }}</a>
       <a href="{% url 'privacy-page' %}?lang={{ lang }}">{{ t.privacy }}</a>
+      <button type="button" data-install-app hidden>{% if lang == "ta" %}செயலியை நிறுவுக{% else %}Install app{% endif %}</button>
     </div>
   </footer>
   <div class="toast" role="status" aria-live="polite" hidden></div>

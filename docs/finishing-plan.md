@@ -9,7 +9,7 @@ and a short report. Nothing is marked done without evidence.
 | --- | --- | --- | --- |
 | 1 | Wed 23 Dec 2026 | Duplicate detection core: explainable scoring (location, category, text, time, photo checksum) + staff-only `POST /api/v1/ai/duplicates/` endpoint | Scoring unit tests + endpoint test pass; citizens get 403 |
 | 2 | Thu 24 Dec 2026 | Urgency suggestions: explainable priority score (category risk, votes, age, overdue, duplicates) + staff override in queue UI | Hazard with no votes scores high; override keeps audit trail |
-| 3 | Fri 25 Dec 2026 | PWA: manifest, icons, service worker, install prompt, offline fallback page | Lighthouse installable checks pass; offline page loads |
+| 3 | Fri 25 Dec 2026 | PWA: manifest, icons, service worker, install prompt, offline fallback page | Done early 24 Dec: manifest/icons/SW/offline page + tests; Lighthouse/device check still pending |
 | 4 | Sat 26 Dec 2026 | Offline drafts: save report draft locally, queue submission, retry on reconnect, account-switch safety | Draft survives reload; retry uses same idempotency key; no cross-account leak |
 | 5 | Sun 27 Dec 2026 | Notifications: background email outbox with retries, scheduled overdue checks/escalation | Delivery retry tests pass; overdue job is idempotent |
 | 6 | Mon 28 Dec 2026 | Analytics: ward/department summary API + CSV export with scoped permissions | Totals match fixtures; officer sees only own department |

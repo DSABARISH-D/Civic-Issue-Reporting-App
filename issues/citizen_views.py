@@ -1,7 +1,9 @@
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.db import InterfaceError, OperationalError
+from django.http import FileResponse, Http404, HttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
@@ -303,3 +305,36 @@ def help_page(request):
 @require_safe
 def privacy_page(request):
     return render(request, "issues/privacy.html", page_context(request, "privacy"))
+
+
+@require_safe
+def offline_page(request):
+    """Generic offline fallback. Contains no account or report data."""
+    return render(request, "issues/offline.html")
+
+
+@require_safe
+def service_worker(request):
+    """Serve the service worker from the root so its scope covers the site."""
+    path = finders.find("issues/sw.js")
+    if not path:
+        raise Http404
+    response = FileResponse(open(path, "rb"), content_type="text/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+@require_safe
+def app_icon(request, name):
+    """Serve a generated PWA icon (192/512, optional maskable variant)."""
+    from .icons import icon_png
+
+    sizes = {"icon-192.png": (192, False), "icon-512.png": (512, False),
+             "icon-maskable-512.png": (512, True)}
+    if name not in sizes:
+        raise Http404
+    size, maskable = sizes[name]
+    response = HttpResponse(icon_png(size, maskable), content_type="image/png")
+    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response

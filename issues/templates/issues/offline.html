@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#007b62">
+  <title>Offline · CivicConnect</title>
+  <link rel="manifest" href="{% static 'issues/manifest.webmanifest' %}">
+  <link rel="stylesheet" href="{% static 'issues/site.css' %}">
+</head>
+<body>
+  <main class="wrap" id="content">
+    <h1>You are offline</h1>
+    <p>CivicConnect cannot reach the server right now. Check your connection and try again.</p>
+    <p lang="ta">நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</p>
+    <p><a href="/">Try again</a></p>
+  </main>
+</body>
+</html>
