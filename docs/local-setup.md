@@ -263,3 +263,17 @@ Run `python manage.py collectstatic --noinput --settings=config.settings.product
 Rate limits use the server's `REMOTE_ADDR`. Configure the trusted HTTP server to supply the correct client address behind a proxy. The app ignores forwarded IP headers. Production mail stays in memory. External delivery needs approval and configuration before real users can receive codes.
 
 Before deployment, configure persistent private storage shared by the application workers and limit request bodies to 16 MiB at the proxy. Include photo files in backup and restore checks. The local directory on a disposable server cannot provide durable storage.
+
+## Offline drafts and installable app
+
+CivicConnect is installable (manifest, icons, service worker). The service
+worker caches only static assets and a generic offline page — never API,
+account or report data.
+
+While writing a report, the form autosaves a draft on this device under
+your account. Reopening the report page restores it (photos must be
+re-attached; file inputs cannot be restored). If you submit while offline,
+the report is queued and sent automatically when the connection returns,
+reusing the same idempotency key so it can never be submitted twice.
+Drafts expire after 7 days, can be discarded from the report page, and are
+cleared on logout so a shared device never shows another resident's draft.
