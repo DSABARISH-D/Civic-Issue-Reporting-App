@@ -15,10 +15,11 @@
   <link rel="stylesheet" href="{% static 'issues/site.css' %}">
   {% block head %}{% endblock %}
   <script defer src="{% static 'issues/citizen.js' %}"></script>
+  <script defer src="{% static 'issues/drafts.js' %}"></script>
   <script defer src="{% static 'issues/pwa.js' %}"></script>
   {% block script %}{% endblock %}
 </head>
-<body data-page="{{ page }}" data-language="{{ lang }}">
+<body data-page="{{ page }}" data-language="{{ lang }}" data-account="{% if request.user.is_authenticated %}{{ request.user.pk }}{% endif %}">
   <a class="skip" href="#content">{{ t.skip }}</a>
   <header class="site-head">
     <div class="wrap topbar">

@@ -169,6 +169,30 @@ document.querySelector("#logout")?.addEventListener("click", async () => {
 const report = document.querySelector("#report-form");
 if (report) {
   const fields = report.elements;
+  const accountId = document.body.dataset.account;
+  const draftFields = ["title", "description", "latitude", "longitude", "address", "category"];
+  let key;
+  const savedDraft = window.CivicDrafts?.loadDraft(localStorage, accountId);
+  if (savedDraft) {
+    for (const name of draftFields) {
+      if (savedDraft[name] != null && fields[name]) fields[name].value = savedDraft[name];
+    }
+    key = savedDraft.key || undefined;
+    document.querySelector("#draft-notice").hidden = false;
+  }
+  const persistDraft = (pending = false) => {
+    key ||= crypto.randomUUID();
+    const draft = {key, pending};
+    for (const name of draftFields) draft[name] = fields[name]?.value ?? "";
+    window.CivicDrafts?.saveDraft(localStorage, accountId, draft);
+  };
+  report.addEventListener("input", () => persistDraft(false));
+  document.querySelector("#discard-draft")?.addEventListener("click", () => {
+    window.CivicDrafts?.clearDraft(localStorage, accountId);
+    report.reset();
+    key = undefined;
+    document.querySelector("#draft-notice").hidden = true;
+  });
   const picker = document.querySelector("#picker");
   const frame = picker.querySelector("iframe");
   document.querySelector("#choose-map").onclick = () => {
@@ -190,7 +214,6 @@ if (report) {
   const preview = document.querySelector("#preview");
   const submit = document.querySelector("#submit");
   const edit = document.querySelector("#edit");
-  let key;
   handle(report, () => {
     const photos = Array.from(fields.images.files);
     if (photos.length > 3 || photos.some(photo => photo.size > 5 * 1024 ** 2 ||

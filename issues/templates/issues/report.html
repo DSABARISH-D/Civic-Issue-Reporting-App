@@ -11,6 +11,11 @@
     <p>{% if lang == "ta" %}அவசர ஆபத்துகளுக்கு இந்தப் படிவத்தைப் பயன்படுத்த வேண்டாம்.{% else %}Do not use this form for immediate danger or emergencies.{% endif %}</p>
   </header>
   {% if not categories %}<p class="alert">{{ t.unavailable }}</p>{% else %}
+  <p class="notice" id="draft-notice" hidden>
+    <span>{% if lang == "ta" %}இந்தச் சாதனத்தில் சேமித்த வரைவு மீட்டமைக்கப்பட்டது. புகைப்படங்களை மீண்டும் இணைக்கவும்.{% else %}A draft saved on this device was restored. Please re-attach any photos.{% endif %}</span>
+    <button type="button" class="link" id="discard-draft">{% if lang == "ta" %}வரைவை நீக்கு{% else %}Discard draft{% endif %}</button>
+  </p>
+  <p class="notice" id="offline-notice" hidden role="status"></p>
   <form class="panel report-form" id="report-form" method="post" enctype="multipart/form-data">
     <label>{% if lang == "ta" %}சுருக்கமான தலைப்பு{% else %}Short title{% endif %}<input name="title" maxlength="120" required></label>
     <label>{% if lang == "ta" %}விவரங்கள்{% else %}Details{% endif %}<textarea name="description" rows="5" maxlength="2000" required></textarea></label>
