@@ -8,6 +8,8 @@ const text = {
     invalid: "Check this field.",
     photos: "Choose up to 3 JPEG, PNG or WebP photos of up to 5 MiB each.",
     network: "Could not confirm the request. Retry without changing the form.",
+    queued: "You appear to be offline. Your report is saved on this device and will send automatically when the connection returns.",
+    sending: "Connection restored. Sending your saved report…",
     saved: "Saved.",
     sent: "Check your local development mail for the code.",
   },
@@ -16,6 +18,8 @@ const text = {
     invalid: "இந்தப் புலத்தைச் சரிபார்க்கவும்.",
     photos: "5 MiB வரை உள்ள 3 JPEG, PNG அல்லது WebP படங்களை மட்டும் தேர்ந்தெடுக்கவும்.",
     network: "கோரிக்கையை உறுதி செய்ய முடியவில்லை. படிவத்தை மாற்றாமல் மீண்டும் முயலவும்.",
+    queued: "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் புகார் இந்தச் சாதனத்தில் சேமிக்கப்பட்டு, இணைப்பு திரும்பியதும் தானாக அனுப்பப்படும்.",
+    sending: "இணைப்பு திரும்பியது. சேமித்த புகாரை அனுப்புகிறோம்…",
     saved: "சேமிக்கப்பட்டது.",
     sent: "குறியீட்டிற்காக உள்ளூர் மேம்பாட்டு மின்னஞ்சலைப் பார்க்கவும்.",
   },
@@ -239,23 +243,53 @@ if (report) {
   preview.oncancel = event => {
     if (submit.disabled) event.preventDefault();
   };
+  const offlineNotice = document.querySelector("#offline-notice");
+  const sendReport = async () => {
+    // The receipt can be lost after a successful submission. Retry the same
+    // draft with the same idempotency key so it can never duplicate.
+    key ||= crypto.randomUUID();
+    const data = new FormData(report);
+    if (!fields.images.files.length) data.delete("images");
+    const result = await api("issues/", {
+      method: "POST", headers: {"Idempotency-Key": key}, body: data,
+    });
+    window.CivicDrafts?.clearDraft(localStorage, accountId);
+    location.replace("/reports/" + result.id + "/?lang=" + language);
+  };
   submit.onclick = async () => {
     submit.disabled = edit.disabled = true;
     try {
-      // The receipt can be lost after a successful submission. Retry the same draft.
-      key ||= crypto.randomUUID();
-      const data = new FormData(report);
-      if (!fields.images.files.length) data.delete("images");
-      const result = await api("issues/", {
-        method: "POST", headers: {"Idempotency-Key": key}, body: data,
-      });
-      location.replace("/reports/" + result.id + "/?lang=" + language);
+      if (!navigator.onLine) throw new TypeError("offline");
+      await sendReport();
     } catch (error) {
       preview.close();
       submit.disabled = edit.disabled = false;
-      showError(report, error);
+      if (error instanceof TypeError) {
+        // Offline or unreachable: queue the draft for automatic retry.
+        persistDraft(true);
+        offlineNotice.textContent = text.queued;
+        offlineNotice.hidden = false;
+        toast(text.queued);
+      } else {
+        showError(report, error);
+      }
     }
   };
+  window.addEventListener("online", async () => {
+    const pending = window.CivicDrafts?.loadDraft(localStorage, accountId);
+    if (!pending?.pending) return;
+    offlineNotice.textContent = text.sending;
+    offlineNotice.hidden = false;
+    try {
+      await sendReport();
+    } catch (error) {
+      if (!(error instanceof TypeError)) showError(report, error);
+    }
+  });
+  if (savedDraft?.pending) {
+    offlineNotice.textContent = text.queued;
+    offlineNotice.hidden = false;
+  }
 }
 
 const detail = document.querySelector("[data-issue]");
