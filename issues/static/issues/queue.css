@@ -102,6 +102,10 @@ nav a[aria-current], nav a:hover { color: var(--green); border-color: var(--gree
 .in_progress { background: #eeeaff; color: #56428a; }
 .resolved, .closed { background: var(--mint); color: #005847; }
 .rejected { background: #fbece7; color: #9c351b; }
+.urgency { background: #eef4ff; color: #1d3557; padding: .7rem; border-radius: 8px; margin-bottom: 1rem; }
+.urgency p { margin: .2rem 0; }
+.urgency ul { margin: .4rem 0 .4rem 1.1rem; padding: 0; font-size: .9rem; }
+.urgency .hint { font-size: .82rem; opacity: .85; }
 .reminder { background: #fff3dd; color: #784400; padding: .7rem; border-radius: 8px; margin-bottom: 1rem; }
 .history ol { margin: 1rem 0 0 .4rem; padding: 0; border-left: 2px solid var(--line); list-style: none; }
 .history li { position: relative; padding: 0 0 1rem 1rem; }

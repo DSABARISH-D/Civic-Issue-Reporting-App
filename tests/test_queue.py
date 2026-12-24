@@ -168,7 +168,8 @@ def test_review_priority_deadline_and_rerouting(ticket, caplog):
     assert admin.get(QUEUE, {"department": team.code}).json()["count"] == 0
     assert reason not in caplog.text
     edits = AuditLog.objects.filter(issue=issue)
-    assert issue.history.count() == 2 and edits.count() == 5
+    # Status, priority, suggestion outcome, route, reroute + deadline.
+    assert issue.history.count() == 2 and edits.count() == 6
     changed = edits.get(action="deadline_changed")
     assert changed.request_id == UUID(result["X-Request-ID"])
     assert (

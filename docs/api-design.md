@@ -199,6 +199,7 @@ When the resident uses or corrects the suggestion, the form can include `categor
 | Method | Path | Use |
 | --- | --- | --- |
 | POST | `ai/duplicates/` | Implemented: staff-only candidate matches within their access scope, with score, band and reasons. Body: `issue_id`, optional `limit` (1–20). Suggestions only; staff still link duplicates manually. |
+| POST | `ai/urgency/` | Implemented: staff-only urgency suggestion within their access scope. Body: `issue_id`. Returns a 0–100 score, `suggested_priority`, plain-language `reasons`, per-factor points and the inputs used (category risk, votes, age, overdue, linked duplicates). A serious hazard scores high even with no votes. Suggestion only: it never changes priority; an administrator decides through `issues/{id}/priority/`, and the audit log records `priority_suggestion_accepted` or `priority_suggestion_overridden` with the suggested and chosen values. |
 | GET | `analytics/summary/` | Scoped counts, repair times and ratings for administrators and officers |
 | GET | `reports/export/` | Optional export with the same filters and permissions as the summary |
 

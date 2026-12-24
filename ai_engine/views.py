@@ -13,6 +13,7 @@ from issues.models import Issue
 from issues.photos import prepare_photo
 from issues.queue import QueueAccess
 from issues.serializers import PhotoInput
+from issues.urgency import suggest_for_issue
 from issues.views import PrivateView, UploadLimits
 
 from .choices import sign_hint
@@ -76,3 +77,24 @@ class DuplicateCandidates(UploadLimits, PrivateView):
                 ),
             }
         )
+
+
+class UrgencyInput(serializers.Serializer):
+    issue_id = serializers.UUIDField()
+
+
+@method_decorator(never_cache, name="dispatch")
+class UrgencySuggestion(UploadLimits, PrivateView):
+    """Staff-only urgency suggestion. Never changes the priority itself."""
+
+    permission_classes = (QueueAccess,)
+
+    def post(self, request):
+        check_limit(request, 60)
+        form = UrgencyInput(data=request.data)
+        form.is_valid(raise_exception=True)
+        issue = get_object_or_404(
+            Issue.objects.visible_to(request.user).select_related("category"),
+            pk=form.validated_data["issue_id"],
+        )
+        return Response(suggest_for_issue(issue))

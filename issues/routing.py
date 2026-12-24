@@ -14,6 +14,7 @@ from notifications.models import Channel, Notification
 
 from .models import OPEN_STATUSES, Assignment, Issue, Priority, Status, StatusHistory
 from .serializers import ReportText
+from .urgency import suggest_for_issue
 
 
 class Conflict(APIException):
@@ -129,8 +130,22 @@ class ChangePriority(TicketChange):
             raise Conflict("Only open tickets can change priority.")
         if issue.priority == self.validated_data["priority"]:
             raise Conflict("This priority is already set.")
+        # Recompute the suggestion server-side so the audit trail shows
+        # what was suggested at decision time, whatever the client sent.
+        suggestion = suggest_for_issue(issue)
         issue.priority = self.validated_data["priority"]
-        return {"priority_changed": issue.priority}
+        outcome = (
+            "priority_suggestion_accepted"
+            if issue.priority == suggestion["suggested_priority"]
+            else "priority_suggestion_overridden"
+        )
+        return {
+            "priority_changed": issue.priority,
+            outcome: (
+                f"suggested={suggestion['suggested_priority']}"
+                f";score={suggestion['score']};chosen={issue.priority}"
+            ),
+        }
 
 
 def active_team(pk):

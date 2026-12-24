@@ -17,6 +17,16 @@
     <dt>Priority</dt><dd class="{{ ticket.priority }}">{{ ticket.get_priority_display }}</dd>
     <dt>Due</dt><dd>{% if ticket.overdue %}<span class="late">Overdue · </span>{% endif %}{{ ticket.due_at|date:"d M Y, H:i"|default:"No deadline" }}{% if ticket.due_at %} IST{% endif %}</dd>
   </dl>
+  {% if urgency.applicable %}
+    <div class="urgency" role="status">
+      <p><strong>Suggested priority · <span class="{{ urgency.suggested_priority }}">{{ urgency.suggested_priority|title }}</span></strong>
+      (score {{ urgency.score }}/100){% if urgency.differs_from_current %} — differs from the current {{ ticket.get_priority_display }} priority{% else %} — matches the current priority{% endif %}.</p>
+      <ul>
+        {% for reason in urgency.reasons %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+      <p class="hint">Suggestion only. It never changes the priority by itself; an administrator decides below and the choice is audited.</p>
+    </div>
+  {% endif %}
   {% if ticket.reminded %}
     <p class="reminder" role="status">Overdue reminder · This ticket needs attention.</p>
   {% endif %}
@@ -117,7 +127,7 @@
         <label>New priority
           <select name="priority" required>
             <option value="">Choose a priority</option>
-            {% for value, text in priorities %}{% if value != ticket.priority %}<option value="{{ value }}">{{ text }}</option>{% endif %}{% endfor %}
+            {% for value, text in priorities %}{% if value != ticket.priority %}<option value="{{ value }}"{% if value == urgency.suggested_priority %} selected{% endif %}>{{ text }}{% if value == urgency.suggested_priority %} (suggested){% endif %}</option>{% endif %}{% endfor %}
           </select>
         </label>
         <label>Reason for change<input name="reason" maxlength="500" required></label>

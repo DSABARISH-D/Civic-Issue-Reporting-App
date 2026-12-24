@@ -27,6 +27,7 @@ from .queue import (
 from .repairs import ChangeStatus, RateRepair, Reopen, Resolve
 from .routing import change_ticket
 from .serializers import HistoryEntry
+from .urgency import suggest_for_issue
 from .views import IsCitizen, ReportPhoto, UploadLimits
 
 
@@ -90,6 +91,7 @@ class StaffDetail(StaffView):
                 "images": photo_urls(ticket),
                 "workers": worker_options(request.user, ticket),
                 "resolved_at": ticket.resolved_at,
+                "urgency": suggest_for_issue(ticket),
                 "history": HistoryEntry(
                     ticket.history.prefetch_related("evidence"), many=True
                 ).data,
@@ -182,5 +184,6 @@ def queue_page(request):
             and ticket.status
             in (Status.SUBMITTED, Status.UNDER_REVIEW, Status.VERIFIED),
             can_prioritize=admin and ticket.status in OPEN_STATUSES,
+            urgency=suggest_for_issue(ticket),
         )
     return render(request, "issues/queue.html", context)
