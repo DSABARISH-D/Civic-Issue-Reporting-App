@@ -10,7 +10,7 @@ from accounts.models import User
 from audit.models import AuditLog
 from config.serializers import InputSerializer
 from departments.models import Department
-from notifications.models import Channel, Notification
+from notifications.services import notify_reporter
 
 from .models import OPEN_STATUSES, Assignment, Issue, Priority, Status, StatusHistory
 from .serializers import ReportText
@@ -210,9 +210,5 @@ def apply_change(pk, user, form, request_id, cleanup):
         )
         if issue.status == Status.RESOLVED:
             form.save_evidence(event, cleanup)
-        Notification.objects.create(
-            event=event,
-            recipient_id=issue.reported_by_id,
-            channel=Channel.IN_APP,
-        )
+        notify_reporter(event, issue.reported_by_id)
     return issue

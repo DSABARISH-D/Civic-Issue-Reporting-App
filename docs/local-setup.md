@@ -165,7 +165,7 @@ python manage.py remind_overdue
 python manage.py remind_overdue
 ```
 
-On a fresh demo, the first run adds one reminder for the administrator and the second adds zero. Run the command again after assigning work to flag overdue jobs for the assigned worker and department officers. It runs on demand and sends no email.
+On a fresh demo, the first run adds one reminder for the administrator and the second adds zero. Run the command again after assigning work to flag overdue jobs for the assigned worker and department officers. It is idempotent and escalates at 24 and 72 hours overdue; see [notifications](notifications.md). Resident status email is queued in a database outbox and delivered by `python manage.py send_notifications`; it stays off until an HTTPS email provider is configured there.
 
 Open [the staff queue](http://127.0.0.1:8000/queue/) with Django running. Sign out between roles.
 

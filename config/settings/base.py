@@ -106,7 +106,27 @@ FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
-DEFAULT_FROM_EMAIL = "accounts@example.test"
+DEFAULT_FROM_EMAIL = (
+    os.getenv("CIVIC_FROM_EMAIL", "").strip() or "accounts@example.test"
+)
+
+# Email notifications use a durable database outbox (see
+# docs/notifications.md). They stay off until a provider is configured:
+# the free Render tier blocks outbound SMTP, so delivery goes through an
+# HTTPS email API instead. Setting CIVIC_EMAIL_API_URL switches every
+# outgoing message (including account codes) to that API backend.
+CIVIC_EMAIL_API_URL = os.getenv("CIVIC_EMAIL_API_URL", "").strip()
+CIVIC_EMAIL_API_KEY = os.getenv("CIVIC_EMAIL_API_KEY", "").strip()
+if CIVIC_EMAIL_API_URL:
+    EMAIL_BACKEND = "notifications.email_api.ApiEmailBackend"
+NOTIFICATION_EMAIL_ENABLED = os.getenv("CIVIC_EMAIL_NOTIFICATIONS") == "1"
+NOTIFICATION_MAX_ATTEMPTS = max(
+    1, int(os.getenv("CIVIC_NOTIFICATION_MAX_ATTEMPTS", "5"))
+)
+NOTIFICATION_RETRY_BASE_SECONDS = max(
+    1, int(os.getenv("CIVIC_NOTIFICATION_RETRY_BASE_SECONDS", "60"))
+)
+CIVIC_SITE_URL = os.getenv("CIVIC_SITE_URL", "").strip().rstrip("/")
 
 # The request middleware logs route names instead of raw URLs and query strings.
 LOGGING = {

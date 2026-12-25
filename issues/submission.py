@@ -7,7 +7,7 @@ from django.db import transaction
 from rest_framework.exceptions import APIException
 
 from ai_engine.choices import record_choice
-from notifications.models import Channel, Notification
+from notifications.services import notify_reporter
 
 from .locations import ward_for_point
 from .models import Issue, StatusHistory
@@ -82,8 +82,6 @@ def submit_report(
                 actor=reporter,
                 created_at=issue.created_at,
             )
-            Notification.objects.create(
-                recipient=reporter, event=event, channel=Channel.IN_APP
-            )
+            notify_reporter(event, reporter.pk)
         cleanup.pop_all()
     return issue, True

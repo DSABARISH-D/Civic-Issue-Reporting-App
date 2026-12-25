@@ -38,7 +38,7 @@ Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern 
 
 The [optional CPU demo](docs/local-setup.md#optional-category-suggestions) trains a small PyTorch model on original drawings of four issue types. A resident can request a suggestion, change it or skip it. The [evaluation](docs/category-model.md) covers synthetic illustrations only. No model or training data is included in the checkout.
 
-**Progress** · Days 1–10 of the [roadmap](ROADMAP.md) are complete. Day 11 covers possible duplicates and urgency.
+**Progress** · Roadmap Days 1–12 are complete: duplicate and urgency suggestions for staff, plus an installable app with offline report drafts. Notifications are done (in-app updates, an email outbox with retries, and overdue escalation — see [docs/notifications.md](docs/notifications.md)); analytics is next.
 
 ## Design notes
 
