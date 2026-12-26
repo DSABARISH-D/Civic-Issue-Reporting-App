@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.env
+.local-mail
+media
+staticfiles
+tests
+docs
+.ruff_cache
+*.patch
