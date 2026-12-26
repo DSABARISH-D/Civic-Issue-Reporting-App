@@ -38,7 +38,7 @@ Open [docs/wireframe.html](docs/wireframe.html) from a local copy in any modern 
 
 The [optional CPU demo](docs/local-setup.md#optional-category-suggestions) trains a small PyTorch model on original drawings of four issue types. A resident can request a suggestion, change it or skip it. The [evaluation](docs/category-model.md) covers synthetic illustrations only. No model or training data is included in the checkout.
 
-**Progress** · Roadmap Days 1–13 are complete: duplicate and urgency suggestions for staff, plus an installable app with offline report drafts. Notifications and analytics are done (in-app updates, an email outbox with retries, overdue escalation, and scoped ward/department summaries with CSV export — see [docs/notifications.md](docs/notifications.md) and [docs/analytics.md](docs/analytics.md)); security hardening is done (strict CSP/headers, rate limits, upload caps, dependency audit — see [docs/security.md](docs/security.md)); performance and backup rehearsal are next.
+**Progress** · Roadmap Days 1–13 are complete: duplicate and urgency suggestions for staff, plus an installable app with offline report drafts. Notifications and analytics are done (in-app updates, an email outbox with retries, overdue escalation, and scoped ward/department summaries with CSV export — see [docs/notifications.md](docs/notifications.md) and [docs/analytics.md](docs/analytics.md)); security hardening is done (strict CSP/headers, rate limits, upload caps, dependency audit — see [docs/security.md](docs/security.md)); performance/backup and Docker/CI are done (production image, Render blueprint, GitHub Actions with PostGIS — see [docs/deployment.md](docs/deployment.md)); deployment to free Render + Neon is next.
 
 ## Design notes
 
