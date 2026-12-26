@@ -12,6 +12,14 @@ def request_log(get_response):
         response = get_response(request)
         response["X-Request-ID"] = request.request_id
 
+        duration_ms = (perf_counter() - started) * 1000
+        if duration_ms >= 1000:
+            logger.warning(
+                "slow_request request_id=%s view=%s duration_ms=%.1f",
+                request.request_id,
+                getattr(request.resolver_match, "view_name", None) or "unknown",
+                duration_ms,
+            )
         status = response.status_code
         data = getattr(response, "data", None)
         code = data.get("code") if status >= 400 and isinstance(data, dict) else None
@@ -21,7 +29,7 @@ def request_log(get_response):
             request.request_id,
             getattr(request.resolver_match, "view_name", None) or "unknown",
             status,
-            (perf_counter() - started) * 1000,
+            duration_ms,
             code or (f"http_{status}" if status >= 400 else "-"),
         )
         return response
@@ -65,6 +73,27 @@ def security_headers(get_response):
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.setdefault("X-Content-Type-Options", "nosniff")
+        return response
+
+    return middleware
+
+
+def static_cache_headers(get_response):
+    """Long-lived caching for versioned-by-deploy static assets.
+
+    Static files change only on deploy; a day of browser caching with
+    stale-while-revalidate keeps repeat visits fast on free hosting.
+    Only /static/ is touched — pages and API responses keep their own
+    (usually never-cache) policy.
+    """
+
+    def middleware(request):
+        response = get_response(request)
+        if request.path.startswith("/static/") and response.status_code == 200:
+            response.setdefault(
+                "Cache-Control",
+                "public, max-age=86400, stale-while-revalidate=604800",
+            )
         return response
 
     return middleware
