@@ -46,6 +46,7 @@ STATIC_ROOT = Path(__file__).resolve().parents[2] / "staticfiles"
 LEAFLET_CONFIG = {"TILES": []}
 
 MIDDLEWARE = [
+    "django.middleware.gzip.GZipMiddleware",
     "config.middleware.request_log",
     "config.middleware.security_headers",
     "django.middleware.security.SecurityMiddleware",
@@ -65,6 +66,22 @@ DATABASES = {
         "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.getenv("POSTGRES_PORT", "5432"),
         "OPTIONS": {"connect_timeout": 3},
+        # Reuse connections across requests (Neon/Render free tiers have
+        # small connection budgets); health-check before reuse so a
+        # dropped idle connection never fails a request.
+        "CONN_MAX_AGE": int(os.getenv("POSTGRES_CONN_MAX_AGE", "60")),
+        "CONN_HEALTH_CHECKS": True,
+    }
+}
+
+# Only public reference data is cached (issues/reference.py). The local
+# memory cache is per-process and needs no extra service on free tiers;
+# never put account, ticket or notification data in it.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "TIMEOUT": 300,
+        "OPTIONS": {"MAX_ENTRIES": 500},
     }
 }
 
@@ -160,5 +177,12 @@ LOGGING = {
         "civicconnect": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "django.request": {"handlers": ["null"], "propagate": False},
         "django.server": {"handlers": ["null"], "propagate": False},
+        # Set CIVIC_DB_LOG_LEVEL=DEBUG locally to see every SQL query;
+        # slow requests are always logged by the request middleware.
+        "django.db.backends": {
+            "handlers": ["console"],
+            "level": os.getenv("CIVIC_DB_LOG_LEVEL", "WARNING"),
+            "propagate": False,
+        },
     },
 }
