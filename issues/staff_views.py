@@ -11,6 +11,7 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.limits import check_limit
 from accounts.models import User
 from config.errors import NotReady
 from departments.models import Category, Department, Ward
@@ -110,6 +111,7 @@ class TicketAction(StaffView):
         return super().get_permissions()
 
     def post(self, request, pk):
+        check_limit(request, 60, identity=f"user:{request.user.pk}")
         form = self.form_class(data=request.data)
         form.is_valid(raise_exception=True)
         issue = change_ticket(

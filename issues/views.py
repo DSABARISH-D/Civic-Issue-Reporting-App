@@ -19,6 +19,7 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.limits import check_limit
 from accounts.models import User
 from config.errors import NotReady
 from departments.models import Category
@@ -105,6 +106,11 @@ class ReportCollection(UploadLimits, PrivateView):
         return pages.get_paginated_response(items.data)
 
     def post(self, request):
+        # Spam guard: 10 reports per account and 30 per IP per 10 minutes.
+        # Idempotent retries of the same draft count too, but the offline
+        # queue retries rarely, so honest residents stay well under this.
+        check_limit(request, 10, identity=f"user:{request.user.pk}")
+        check_limit(request, 30)
         try:
             key = UUID(request.headers.get("Idempotency-Key", ""))
         except ValueError as exc:
@@ -170,9 +176,13 @@ class ReportPhoto(PrivateView):
             raise Http404 from exc
         except OSError as exc:
             raise PhotoUnavailable() from exc
-        return FileResponse(
+        response = FileResponse(
             stream, content_type=content_type, filename=f"photo-{position}.jpg"
         )
+        # Report/evidence photos are private: never let a shared cache or
+        # the browser store them beyond this authorised response.
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class EvidencePhoto(ReportPhoto):

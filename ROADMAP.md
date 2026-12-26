@@ -23,7 +23,7 @@ A day is one milestone. Mark it complete once its checks pass. Keep any unfinish
 
 ## Release
 
-- [ ] **Day 14 — Test the complete service.** Run unit, API, database, browser, privacy, upload, offline, AI fallback and load tests. Fix regressions, check the query plan for nearby searches and rehearse backup restoration. Record results and remaining risks.
+- [ ] **Day 14 — Test the complete service.** Run unit, API, database, browser, privacy, upload, offline, AI fallback and load tests. Fix regressions, check the query plan for nearby searches and rehearse backup restoration. Record results and remaining risks. Security pass done 26 Dec 2026 (headers/CSP, rate limits, upload caps, privacy review, dependency audit — see docs/security.md); full DB/browser/load testing still pending CI.
 - [ ] **Day 15 — Prepare the demo release.** Add Docker and CI, deployment and rollback steps, demo fixtures, a walkthrough and a short demo recording. Check HTTPS, private storage, PostgreSQL, Redis and workers in an approved environment. Run smoke tests before publishing a release. Record any missing hosting access or pending deployment steps.
 
 Use synthetic reports throughout development. Keep credentials, uploads, training data and model weights out of Git.

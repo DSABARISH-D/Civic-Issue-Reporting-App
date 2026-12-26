@@ -11,6 +11,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.limits import check_limit
 from config.errors import NotReady
 from departments.models import Category
 
@@ -65,6 +66,7 @@ class MapView(APIView):
 
 class SearchAddress(MapView):
     def post(self, request):
+        check_limit(request, 60)
         form = AddressInput(data=request.data)
         form.is_valid(raise_exception=True)
         places = search_landmarks(form.validated_data["address"])
@@ -83,6 +85,7 @@ class SearchAddress(MapView):
 
 class LookupPoint(MapView):
     def post(self, request):
+        check_limit(request, 60)
         form = Coordinates(data=request.data)
         form.is_valid(raise_exception=True)
         coords = form.validated_data
@@ -100,6 +103,7 @@ class LookupPoint(MapView):
 
 class Nearby(MapView):
     def get(self, request):
+        check_limit(request, 120)
         form = NearbyInput(data=request.query_params)
         form.is_valid(raise_exception=True)
         fields = form.validated_data

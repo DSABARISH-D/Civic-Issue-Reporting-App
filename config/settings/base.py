@@ -47,6 +47,7 @@ LEAFLET_CONFIG = {"TILES": []}
 
 MIDDLEWARE = [
     "config.middleware.request_log",
+    "config.middleware.security_headers",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -73,15 +74,34 @@ CIVIC_CATEGORY_MODEL = os.getenv("CIVIC_CATEGORY_MODEL", "").strip()
 PASSWORD_RESET_TIMEOUT = 30 * 60
 SIGNUP_TIMEOUT = 60 * 60
 CSRF_FAILURE_VIEW = "config.errors.csrf_failure"
+# Explicit cookie/header policy (Django defaults, stated so they cannot
+# silently drift): HttpOnly session, Lax SameSite, same-origin referrer,
+# framing only by our own map picker.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 12 * 60 * 60
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "SAMEORIGIN"
+# Only enable behind a trusted reverse proxy (e.g. Render) that sets
+# X-Forwarded-For/Proto itself; otherwise clients could spoof them.
+CIVIC_TRUST_PROXY = os.getenv("CIVIC_TRUST_PROXY") == "1"
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": f"django.contrib.auth.password_validation.{validator}"}
-    for validator in (
-        "UserAttributeSimilarityValidator",
-        "MinimumLengthValidator",
-        "CommonPasswordValidator",
-        "NumericPasswordValidator",
-    )
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+# Request-size ceilings. Report photos are separately capped at 3 x 5 MiB
+# and re-encoded (issues/photos.py); these bound everything else so a
+# huge or field-stuffed body is rejected before it is parsed.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 50
+DATA_UPLOAD_MAX_NUMBER_FILES = 4
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

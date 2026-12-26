@@ -1,3 +1,4 @@
+import os
 from copy import deepcopy
 
 from django.core.exceptions import ImproperlyConfigured
@@ -20,4 +21,16 @@ DATABASES["default"]["OPTIONS"]["sslmode"] = "verify-full"
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = 3600
+SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+# No preload: the final domain is not settled yet and preload is hard to undo.
+SECURE_HSTS_PRELOAD = False
+if os.getenv("CIVIC_TRUST_PROXY") == "1":
+    # Render terminates TLS and forwards the original scheme; without this
+    # SECURE_SSL_REDIRECT would loop. Only safe behind that trusted proxy.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
