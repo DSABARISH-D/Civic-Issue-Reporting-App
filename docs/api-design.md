@@ -200,8 +200,8 @@ When the resident uses or corrects the suggestion, the form can include `categor
 | --- | --- | --- |
 | POST | `ai/duplicates/` | Implemented: staff-only candidate matches within their access scope, with score, band and reasons. Body: `issue_id`, optional `limit` (1–20). Suggestions only; staff still link duplicates manually. |
 | POST | `ai/urgency/` | Implemented: staff-only urgency suggestion within their access scope. Body: `issue_id`. Returns a 0–100 score, `suggested_priority`, plain-language `reasons`, per-factor points and the inputs used (category risk, votes, age, overdue, linked duplicates). A serious hazard scores high even with no votes. Suggestion only: it never changes priority; an administrator decides through `issues/{id}/priority/`, and the audit log records `priority_suggestion_accepted` or `priority_suggestion_overridden` with the suggested and chosen values. |
-| GET | `analytics/summary/` | Scoped counts, repair times and ratings for administrators and officers |
-| GET | `reports/export/` | Optional export with the same filters and permissions as the summary |
+| GET | `analytics/summary/` | Implemented: scoped ward/department/category/status/priority counts, overdue, resolution-time and feedback totals. Administrators see all reports; officers only their own department (403 for any other). Filters: `department` (code or `unrouted`), `ward` (code or `unknown`), `date_from`, `date_to` (inclusive, at most 366 days). See [analytics](analytics.md). |
+| GET | `analytics/export.csv` | Implemented: the same scoped summary as a CSV download, aggregate rows only, formula-safe text cells. Same filters and permissions as the summary. |
 
 ## Errors
 

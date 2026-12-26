@@ -1,9 +1,19 @@
 from django.urls import path
 
-from . import map_views, repairs, routing, staff_views, views
+from . import analytics_views, map_views, repairs, routing, staff_views, views
 
 urlpatterns = [
     path("categories/", views.Categories.as_view(), name="categories"),
+    path(
+        "analytics/summary/",
+        analytics_views.AnalyticsSummary.as_view(),
+        name="analytics-summary",
+    ),
+    path(
+        "analytics/export.csv",
+        analytics_views.AnalyticsExport.as_view(),
+        name="analytics-export",
+    ),
     path("locations/search/", map_views.SearchAddress.as_view(), name="search-address"),
     path("locations/lookup/", map_views.LookupPoint.as_view(), name="lookup-point"),
     path("issues/nearby/", map_views.Nearby.as_view(), name="nearby"),
