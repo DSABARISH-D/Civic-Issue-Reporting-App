@@ -11,10 +11,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from accounts.models import User
-from departments.models import Category
 from notifications.models import resident_updates
 
 from .models import Issue, Priority, Status
+from .reference import category_objects
 
 TEXT = {
     "en": {
@@ -189,7 +189,7 @@ def report_page(request):
     if denied:
         return denied
     try:
-        categories = list(Category.objects.order_by("name_en"))
+        categories = category_objects()
     except (OperationalError, InterfaceError):
         categories = []
     return render(

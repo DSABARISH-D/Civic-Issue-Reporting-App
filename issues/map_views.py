@@ -13,11 +13,11 @@ from rest_framework.views import APIView
 
 from accounts.limits import check_limit
 from config.errors import NotReady
-from departments.models import Category
 
 from .citizen_views import STATUS_TEXT, TEXT, page_language
 from .locations import nearest_landmark, public_groups, search_landmarks, ward_for_point
 from .models import Status
+from .reference import category_rows
 from .serializers import AddressInput, Coordinates, NearbyInput
 from .views import ReportPages
 
@@ -28,9 +28,7 @@ from .views import ReportPages
 def map_page(request):
     lang = page_language(request)
     try:
-        categories = list(
-            Category.objects.order_by("name_en").values("slug", "name_en", "name_ta")
-        )
+        categories = category_rows()
     except (OperationalError, InterfaceError):
         categories = []
     return render(
