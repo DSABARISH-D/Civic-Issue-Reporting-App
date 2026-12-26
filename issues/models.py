@@ -117,6 +117,16 @@ class Issue(models.Model):
                 name="open_deadlines",
                 condition=Q(status__in=OPEN_STATUSES, due_at__isnull=False),
             ),
+            # Analytics and queue filters group/filter by these pairs;
+            # without them every summary is a sequential scan as data grows.
+            models.Index(fields=["status", "-created_at"], name="status_recent"),
+            models.Index(fields=["category", "status"], name="category_status"),
+            models.Index(fields=["ward", "status"], name="ward_status"),
+            models.Index(
+                fields=["resolved_at"],
+                name="resolved_recent",
+                condition=Q(resolved_at__isnull=False),
+            ),
         )
         constraints = (
             models.UniqueConstraint(
