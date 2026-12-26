@@ -17,7 +17,9 @@ if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
     raise ImproperlyConfigured("Specify explicit hosts in DJANGO_ALLOWED_HOSTS.")
 
 DATABASES = deepcopy(base.DATABASES)
-DATABASES["default"]["OPTIONS"]["sslmode"] = "verify-full"
+# Respect an explicit sslmode from DATABASE_URL (Neon sends sslmode=require);
+# otherwise demand full verification for the POSTGRES_* configuration.
+DATABASES["default"]["OPTIONS"].setdefault("sslmode", "verify-full")
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

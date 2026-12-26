@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -43,6 +44,14 @@ TEMPLATES = [
 ]
 STATIC_URL = "/static/"
 STATIC_ROOT = Path(__file__).resolve().parents[2] / "staticfiles"
+# WhiteNoise serves collected static files from the app process itself, so
+# the free Render tier needs no separate static host or persistent disk.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
+}
 LEAFLET_CONFIG = {"TILES": []}
 
 MIDDLEWARE = [
@@ -51,6 +60,7 @@ MIDDLEWARE = [
     "config.middleware.security_headers",
     "config.middleware.static_cache_headers",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -58,15 +68,39 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
+def _database_config():
+    """Neon/Render provide one DATABASE_URL; local dev uses POSTGRES_* vars."""
+    url = os.getenv("DATABASE_URL", "").strip()
+    if url:
+        parsed = urlparse(url)
+        if parsed.scheme not in ("postgres", "postgresql"):
+            raise ImproperlyConfigured("DATABASE_URL must be a postgres:// URL.")
+        query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+        options = {"connect_timeout": 10}
+        if query.get("sslmode"):
+            options["sslmode"] = query["sslmode"]
+        return {
+            "NAME": unquote(parsed.path.lstrip("/")),
+            "USER": unquote(parsed.username or ""),
+            "PASSWORD": unquote(parsed.password or ""),
+            "HOST": parsed.hostname or "",
+            "PORT": str(parsed.port or 5432),
+            "OPTIONS": options,
+        }
+    return {
         "NAME": os.getenv("POSTGRES_DB", "civicconnect"),
         "USER": os.getenv("POSTGRES_USER", "civicconnect"),
         "PASSWORD": required("POSTGRES_PASSWORD"),
         "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.getenv("POSTGRES_PORT", "5432"),
         "OPTIONS": {"connect_timeout": 3},
+    }
+
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        **_database_config(),
         # Reuse connections across requests (Neon/Render free tiers have
         # small connection budgets); health-check before reuse so a
         # dropped idle connection never fails a request.
