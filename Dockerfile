@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 # collectstatic needs a secret key but no database; use a throwaway value
 # that is never used at runtime (real key comes from the environment).
-RUN DJANGO_SECRET_KEY=build-only-not-a-real-secret-key-0123456789abcdef \
+DJANGO_SECRET_KEY=build-only-not-a-real-secret-key-0123456789abcdef0123456789 \
     DJANGO_ALLOWED_HOSTS=localhost POSTGRES_PASSWORD=build-only \
     python manage.py collectstatic --noinput
 
